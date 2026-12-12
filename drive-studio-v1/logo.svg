@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111C19"/>
+      <stop offset="100%" stop-color="#070B0E"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E2C78B"/>
+      <stop offset="100%" stop-color="#B6914C"/>
+    </linearGradient>
+    <linearGradient id="emeraldGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#183D30"/>
+      <stop offset="100%" stop-color="#2A6B54"/>
+    </linearGradient>
+  </defs>
+  <!-- Safe maskable background -->
+  <rect width="512" height="512" rx="116" fill="url(#bgGrad)"/>
+  <rect x="14" y="14" width="484" height="484" rx="104" fill="none" stroke="#F4F3EE" stroke-opacity="0.08" stroke-width="2"/>
+
+  <!-- Architectural Studio Folder Frame -->
+  <path d="M116 176 C116 156.118 132.118 140 152 140 H218 C227.5 140 236.5 144.2 242.6 151.5 L259.4 171.5 C265.5 178.8 274.5 183 284 183 H360 C379.882 183 396 199.118 396 219 V342 C396 361.882 379.882 378 360 378 H152 C132.118 378 116 361.882 116 342 Z"
+        fill="url(#emeraldGrad)" fill-opacity="0.38" stroke="#F4F3EE" stroke-opacity="0.22" stroke-width="3"/>
+
+  <!-- Inner Studio Aperture / Drive Prism Mark -->
+  <g transform="translate(256, 276)">
+    <!-- Left facet (Bone white) -->
+    <polygon points="0,-68 -64,44 -34,44 15,-42" fill="#F4F3EE"/>
+    <!-- Right facet (Gold accent) -->
+    <polygon points="0,-68 64,44 34,44 -15,-42" fill="url(#goldGrad)"/>
+    <!-- Base facet (Muted sage/emerald) -->
+    <polygon points="-49,26 49,26 64,52 -64,52" fill="#3B876B"/>
+    <!-- Center studio precision dot -->
+    <circle cx="0" cy="4" r="7" fill="#0B1210"/>
+  </g>
+</svg>
