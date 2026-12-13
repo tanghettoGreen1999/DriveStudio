@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0E1A15"/>
+      <stop offset="100%" stop-color="#050505"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E8CE96"/>
+      <stop offset="100%" stop-color="#B6914C"/>
+    </linearGradient>
+    <linearGradient id="emeraldGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#154D32"/>
+      <stop offset="100%" stop-color="#2FA668"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bgGrad)"/>
+  <path d="M112 172 C112 151 129 134 150 134 H220 C230 134 239 138.5 245 146 L263 167 C269 174.5 278 179 288 179 H362 C383 179 400 196 400 217 V346 C400 367 383 384 362 384 H150 C129 384 112 367 112 346 Z"
+        fill="url(#emeraldGrad)" fill-opacity="0.45" stroke="#F5F4EF" stroke-opacity="0.28" stroke-width="4"/>
+  <g transform="translate(256, 276)">
+    <polygon points="0,-72 -68,46 -36,46 16,-44" fill="#F5F4EF"/>
+    <polygon points="0,-72 68,46 36,46 -16,-44" fill="url(#goldGrad)"/>
+    <polygon points="-52,28 52,28 68,54 -68,54" fill="#2FA668"/>
+    <circle cx="0" cy="4" r="8" fill="#050505"/>
+  </g>
+</svg>
