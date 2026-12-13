@@ -1,0 +1,3867 @@
+<!doctype html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050505" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="apple-touch-icon" href="/logo.svg" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>Drive Studio — Liquid Glass Drive & Media Hub</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --bg-base: #050505;
+      --glass-bg: rgba(18, 24, 36, 0.46);
+      --glass-bg-elevated: rgba(16, 22, 34, 0.72);
+      --glass-bg-hover: rgba(255, 255, 255, 0.08);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-border-highlight: rgba(255, 255, 255, 0.28);
+      --glass-specular: inset 0 1px 0 0 rgba(255, 255, 255, 0.24), inset 0 0 18px rgba(255, 255, 255, 0.03);
+      --text-primary: #f5f4ef;
+      --text-secondary: #b6c0ce;
+      --text-muted: #828ea0;
+      --ambient-r: 30;
+      --ambient-g: 215;
+      --ambient-b: 96;
+      --accent-dyn: rgb(var(--ambient-r), var(--ambient-g), var(--ambient-b));
+      --accent-soft: rgba(var(--ambient-r), var(--ambient-g), var(--ambient-b), 0.24);
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html.light {
+      --bg-base: #eef1f6;
+      --glass-bg: rgba(255, 255, 255, 0.82);
+      --glass-bg-elevated: rgba(255, 255, 255, 0.92);
+      --glass-bg-hover: rgba(15, 23, 42, 0.06);
+      --glass-border: rgba(15, 23, 42, 0.14);
+      --glass-border-highlight: rgba(15, 23, 42, 0.22);
+      --glass-specular: inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --accent-soft: rgba(var(--ambient-r), var(--ambient-g), var(--ambient-b), 0.18);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    button, a, .clean-row, .pill-tab, .icon-btn, .mobile-dock-btn, .poster-tile, .grid-card {
+      touch-action: manipulation;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.4;
+      transition: background-color 320ms var(--spring), color 320ms var(--spring);
+    }
+
+    .ambient-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(92px);
+      opacity: 0.45;
+      transition: background 900ms ease, transform 1200ms var(--spring);
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+    html.light .orb { opacity: 0.24; }
+
+    .orb-1 {
+      width: 440px;
+      height: 440px;
+      top: -100px;
+      left: -80px;
+      background: radial-gradient(circle, rgba(var(--ambient-r), var(--ambient-g), var(--ambient-b), 0.68), transparent 70%);
+    }
+
+    .orb-2 {
+      width: 360px;
+      height: 360px;
+      top: 24%;
+      right: -90px;
+      background: radial-gradient(circle, rgba(var(--ambient-r), var(--ambient-g), var(--ambient-b), 0.42), transparent 70%);
+      animation-delay: -7s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(24px, -20px, 0) scale(1.06); }
+    }
+
+    @keyframes rowSlideIn {
+      from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.985); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+
+    @keyframes sheetFromBottom {
+      from { opacity: 0; transform: translate3d(0, 100%, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes drawerSlideLeft {
+      from { opacity: 0; transform: translate3d(-100%, 0, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes drawerSlideRight {
+      from { opacity: 0; transform: translate3d(100%, 0, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes eqBar {
+      0%, 100% { height: 4px; }
+      50% { height: 13px; }
+    }
+
+    .animate-row { animation: rowSlideIn 280ms var(--spring) both; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .app-shell { position: relative; z-index: 1; display: flex; min-height: 100vh; width: 100%; }
+
+    /* Desktop Left Rail */
+    .desktop-rail {
+      width: 240px;
+      flex-shrink: 0;
+      padding: 18px 12px;
+      border-right: 1px solid var(--glass-border);
+      background: var(--glass-bg-elevated);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      z-index: 30;
+    }
+
+    .brand-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 8px 16px;
+      border-bottom: 1px solid var(--glass-border);
+      margin-bottom: 12px;
+    }
+    .brand-logo { width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0; }
+    .brand-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .brand-badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 99px; background: var(--accent-soft); color: var(--text-primary); border: 1px solid var(--glass-border); }
+    .brand-sub { font-size: 11px; color: var(--text-muted); }
+
+    .nav-list { display: flex; flex-direction: column; gap: 3px; }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 220ms var(--spring);
+      text-align: left;
+      width: 100%;
+    }
+    .nav-item:hover { color: var(--text-primary); background: var(--glass-bg-hover); }
+    .nav-item.active {
+      color: var(--text-primary);
+      background: var(--accent-soft);
+      border-color: var(--glass-border-highlight);
+      box-shadow: var(--glass-specular);
+    }
+    .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+    .rail-footer { padding-top: 12px; border-top: 1px solid var(--glass-border); }
+
+    .account-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-specular);
+      cursor: pointer;
+    }
+
+    .avatar-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      border: 1px solid var(--glass-border-highlight);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
+
+    .main-area { flex: 1; min-width: 0; display: flex; flex-direction: column; padding-bottom: 145px; }
+
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: calc(10px + env(safe-area-inset-top)) 16px 10px 64px;
+      background: var(--glass-bg-elevated);
+      backdrop-filter: blur(28px) saturate(185%);
+      -webkit-backdrop-filter: blur(28px) saturate(185%);
+      border-bottom: 1px solid var(--glass-border);
+      box-shadow: var(--glass-specular);
+    }
+
+    .floating-menu-btn {
+      position: fixed;
+      top: calc(10px + env(safe-area-inset-top));
+      left: 14px;
+      z-index: 50;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border-highlight);
+      background: var(--glass-bg-elevated);
+      backdrop-filter: blur(24px) saturate(190%);
+      -webkit-backdrop-filter: blur(24px) saturate(190%);
+      box-shadow: var(--glass-specular), 0 8px 24px rgba(0, 0, 0, 0.35);
+      color: var(--text-primary);
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 200ms var(--spring), background 200ms ease, opacity 200ms ease;
+    }
+    .floating-menu-btn:active { transform: scale(0.92); }
+    body.full-sheet-mode .floating-menu-btn { opacity: 0; pointer-events: none; }
+
+    .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      box-shadow: var(--glass-specular);
+      color: var(--text-primary);
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 180ms var(--spring), background 180ms ease, color 180ms ease;
+    }
+    .icon-btn:hover { background: var(--glass-bg-hover); transform: scale(1.05); }
+    .icon-btn:active { transform: scale(0.93); }
+
+    /* Shuffle button animation & active color */
+    #fpShuffleBtn, #headerShuffleBtn {
+      transition: transform 240ms var(--spring), color 220ms ease, filter 220ms ease;
+    }
+    #fpShuffleBtn.active, #headerShuffleBtn.active {
+      color: var(--accent-dyn) !important;
+      transform: scale(1.14);
+      filter: drop-shadow(0 0 8px rgba(var(--ambient-r), var(--ambient-g), var(--ambient-b), 0.7));
+    }
+
+    .breadcrumbs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .breadcrumbs::-webkit-scrollbar { display: none; }
+
+    .crumb-btn {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font: inherit;
+      cursor: pointer;
+      padding: 3px 5px;
+      border-radius: 6px;
+    }
+    .crumb-btn.current { color: var(--text-primary); }
+
+    /* Wider search input with quick clear X button */
+    .search-box { position: relative; width: 238px; max-width: 52vw; flex-shrink: 0; }
+    .search-box .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .search-clear-btn {
+      position: absolute;
+      right: 7px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(128, 128, 128, 0.25);
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 700;
+      display: none;
+      place-items: center;
+      cursor: pointer;
+    }
+    .search-clear-btn.visible { display: grid; }
+
+    .search-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 28px 0 32px;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      color: var(--text-primary);
+      font-size: 16px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--glass-border-highlight); }
+
+    .subnav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 16px 4px;
+      flex-wrap: wrap;
+    }
+
+    .pill-tabs { display: flex; align-items: center; gap: 7px; overflow-x: auto; scrollbar-width: none; }
+    .pill-tabs::-webkit-scrollbar { display: none; }
+
+    .pill-tab {
+      padding: 6px 14px;
+      border-radius: 99px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      box-shadow: var(--glass-specular);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 200ms var(--spring);
+    }
+    .pill-tab.active {
+      background: var(--accent-soft);
+      border-color: var(--glass-border-highlight);
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    /* Minimalist folder+gear button */
+    .source-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 10px;
+      border-radius: 99px;
+      border: 1px solid var(--glass-border-highlight);
+      background: var(--accent-soft);
+      backdrop-filter: blur(16px);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .content-wrap { padding: 12px 16px; display: flex; flex-direction: column; gap: 18px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
+    .section-title { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-secondary); }
+
+    .clean-list { display: flex; flex-direction: column; }
+
+    .grid-2col {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+      gap: 12px;
+    }
+
+    .grid-card {
+      padding: 10px;
+      border-radius: 14px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-specular);
+      cursor: pointer;
+      transition: transform 220ms var(--spring), border-color 220ms ease;
+    }
+    .grid-card:hover { transform: translateY(-3px); border-color: var(--glass-border-highlight); }
+
+    .grid-card-art {
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      border-radius: 10px;
+      background-size: cover;
+      background-position: center;
+      background-color: rgba(128, 128, 128, 0.12);
+      display: grid;
+      place-items: center;
+      margin-bottom: 8px;
+      font-size: 24px;
+    }
+
+    .clean-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 6px;
+      border-radius: 10px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: background 180ms ease, transform 200ms var(--spring);
+    }
+    .clean-row:hover { background: var(--glass-bg-hover); }
+    .clean-row:active { transform: scale(0.99); }
+    .clean-row.dragging-item {
+      background: var(--accent-soft);
+      border: 1px solid var(--glass-border-highlight);
+      transform: scale(1.02);
+      z-index: 10;
+    }
+
+    .row-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      background-size: cover;
+      background-position: center;
+      background-color: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 700;
+      overflow: hidden;
+    }
+
+    .row-main { min-width: 0; flex: 1; }
+    .row-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .clean-row.playing .row-title { text-decoration: underline; text-underline-offset: 3px; }
+
+    .row-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .eq-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+    .eq-bars span {
+      width: 2.5px;
+      background: var(--text-primary);
+      border-radius: 2px;
+      animation: eqBar 750ms ease-in-out infinite;
+    }
+    .eq-bars span:nth-child(2) { animation-delay: 180ms; }
+    .eq-bars span:nth-child(3) { animation-delay: 360ms; }
+    .eq-bars.paused span { animation: none; height: 5px; }
+
+    .music-header-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 4px 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .play-fab-dyn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border-highlight);
+      background: var(--accent-dyn);
+      box-shadow: var(--glass-specular), 0 10px 24px rgba(0, 0, 0, 0.35);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 200ms var(--spring);
+    }
+    .play-fab-dyn:hover { transform: scale(1.06); }
+    .play-fab-dyn:active { transform: scale(0.94); }
+
+    .offline-badge-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 180ms var(--spring);
+    }
+    .offline-badge-btn.downloaded {
+      background: var(--accent-dyn);
+      border-color: var(--glass-border-highlight);
+      color: #ffffff;
+    }
+
+    .btn-primary {
+      padding: 9px 18px;
+      border-radius: 99px;
+      border: 1px solid var(--glass-border-highlight);
+      background: var(--accent-dyn);
+      box-shadow: var(--glass-specular);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 200ms var(--spring);
+    }
+    .btn-primary:active { transform: scale(0.95); }
+
+    .btn-ghost {
+      padding: 8px 14px;
+      border-radius: 99px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cinema-hero {
+      border-radius: 16px;
+      padding: 20px;
+      background-size: cover;
+      background-position: center;
+      position: relative;
+      overflow: hidden;
+      min-height: 185px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      border: 1px solid var(--glass-border-highlight);
+    }
+    .cinema-hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(5, 5, 5, 0.92) 0%, rgba(5, 5, 5, 0.48) 65%, rgba(5, 5, 5, 0.15) 100%);
+      z-index: 0;
+    }
+    .cinema-hero > * { position: relative; z-index: 1; }
+
+    /* Default 4 columns on Movies grid (configurable to 2 columns) */
+    .poster-grid.cols-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .poster-grid.cols-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (min-width: 900px) {
+      .poster-grid.cols-4 { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+      .poster-grid.cols-2 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    }
+
+    .poster-tile { cursor: pointer; transition: transform 240ms var(--spring); min-width: 0; }
+    .poster-tile:hover { transform: translateY(-3px); }
+
+    .poster-img {
+      aspect-ratio: 2 / 3;
+      width: 100%;
+      border-radius: 9px;
+      background-size: cover;
+      background-position: center;
+      background-color: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      padding: 5px;
+      margin-bottom: 5px;
+    }
+
+    .chip-dark {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: rgba(5, 5, 5, 0.76);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    /* Full-Screen Now Playing Sheet */
+    .now-playing-sheet {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: linear-gradient(180deg, rgba(var(--ambient-r), var(--ambient-g), var(--ambient-b), 0.78) 0%, rgba(10, 12, 16, 0.92) 65%, rgba(5, 5, 5, 0.96) 100%);
+      backdrop-filter: blur(36px) saturate(180%);
+      -webkit-backdrop-filter: blur(36px) saturate(180%);
+      display: flex;
+      flex-direction: column;
+      padding: calc(14px + env(safe-area-inset-top)) 20px calc(92px + env(safe-area-inset-bottom));
+      overflow-y: auto;
+      transform: translate3d(0, 100%, 0);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 380ms var(--spring), opacity 280ms ease;
+    }
+    .now-playing-sheet.open {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .np-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-shrink: 0; }
+
+    .np-artwork-wrap {
+      width: 100%;
+      max-width: 315px;
+      aspect-ratio: 1 / 1;
+      margin: 4px auto 20px;
+      border-radius: 16px;
+      background-size: cover;
+      background-position: center;
+      background-color: var(--glass-bg);
+      border: 1px solid var(--glass-border-highlight);
+      box-shadow: var(--glass-specular), 0 24px 60px rgba(0, 0, 0, 0.65);
+      display: grid;
+      place-items: center;
+      color: rgba(255, 255, 255, 0.65);
+      transition: transform 320ms var(--spring);
+      flex-shrink: 0;
+    }
+
+    .np-lyrics-card {
+      margin-top: 20px;
+      border-radius: 18px;
+      padding: 18px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px);
+      border: 1px solid var(--glass-border-highlight);
+      box-shadow: var(--glass-specular);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .np-lyrics-card.expanded {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      margin-top: 0;
+      border-radius: 0;
+      background: linear-gradient(180deg, rgba(var(--ambient-r), var(--ambient-g), var(--ambient-b), 0.92), #090909);
+      backdrop-filter: blur(36px);
+      padding: calc(18px + env(safe-area-inset-top)) 22px calc(92px + env(safe-area-inset-bottom));
+    }
+
+    .lyrics-scroll {
+      max-height: 210px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scroll-behavior: smooth;
+      line-height: 1.5;
+    }
+    .np-lyrics-card.expanded .lyrics-scroll { max-height: none; flex: 1; gap: 14px; }
+
+    .lyric-line {
+      font-size: 19px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.45);
+      transition: color 240ms ease, transform 240ms var(--spring), font-size 240ms ease;
+      cursor: pointer;
+    }
+    .lyric-line.active { font-size: 23px; color: #ffffff; transform: scale(1.02); }
+    .np-lyrics-card.expanded .lyric-line { font-size: 22px; }
+    .np-lyrics-card.expanded .lyric-line.active { font-size: 27px; }
+
+    .queue-sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 85;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(12px);
+      display: none;
+      align-items: flex-end;
+    }
+    .queue-sheet-backdrop.open { display: flex; }
+
+    .queue-sheet-panel {
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      max-height: 78vh;
+      border-radius: 22px 22px 0 0;
+      background: var(--glass-bg-elevated);
+      backdrop-filter: blur(32px) saturate(185%);
+      border-top: 1px solid var(--glass-border-highlight);
+      box-shadow: var(--glass-specular);
+      padding: 18px 16px calc(90px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: sheetFromBottom 320ms var(--spring) both;
+    }
+
+    .desktop-player {
+      position: fixed;
+      bottom: 14px;
+      left: 254px;
+      right: 16px;
+      z-index: 35;
+      border-radius: 14px;
+      background: var(--glass-bg-elevated);
+      backdrop-filter: blur(28px) saturate(185%);
+      -webkit-backdrop-filter: blur(28px) saturate(185%);
+      border: 1px solid var(--glass-border-highlight);
+      box-shadow: var(--glass-specular), 0 14px 34px rgba(0, 0, 0, 0.5);
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .desktop-player.hidden { display: none; }
+
+    .mobile-bottom-wrapper { display: none; }
+
+    @media (max-width: 860px) {
+      .desktop-rail { display: none; }
+      .desktop-player { display: none !important; }
+      .top-header { padding: calc(10px + env(safe-area-inset-top)) 14px 10px 62px; }
+      .subnav-bar { padding: 10px 14px 4px; }
+      .content-wrap { padding: 10px 14px; }
+      .search-box { width: 175px; }
+      .main-area { padding-bottom: calc(165px + env(safe-area-inset-bottom)); }
+
+      .mobile-bottom-wrapper {
+        position: fixed;
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        left: 10px;
+        right: 10px;
+        z-index: 95;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        pointer-events: none;
+        transition: transform 320ms var(--spring), opacity 260ms ease;
+      }
+
+      body.reading-mode .spotify-mini-bar,
+      body.full-sheet-mode .spotify-mini-bar {
+        display: none !important;
+      }
+
+      body.full-sheet-mode .mobile-dock {
+        max-width: 264px;
+        padding: 5px;
+        background: var(--glass-bg-elevated);
+      }
+      body.full-sheet-mode .mobile-dock .mobile-dock-btn:not(.active) {
+        width: 40px;
+        opacity: 1;
+        transform: scale(1);
+        pointer-events: auto;
+      }
+
+      .mobile-dock {
+        pointer-events: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        padding: 5px;
+        border-radius: 99px;
+        background: var(--glass-bg);
+        backdrop-filter: blur(28px) saturate(190%);
+        -webkit-backdrop-filter: blur(28px) saturate(190%);
+        border: 1px solid var(--glass-border-highlight);
+        box-shadow: var(--glass-specular), 0 14px 34px rgba(0, 0, 0, 0.45);
+        max-width: 264px;
+        overflow: hidden;
+        transition: max-width 360ms var(--spring), width 360ms var(--spring), padding 360ms var(--spring);
+      }
+
+      .mobile-dock.with-player {
+        width: 48px;
+        max-width: 48px;
+        padding: 0;
+      }
+
+      .mobile-dock-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: none;
+        background: transparent;
+        color: var(--text-secondary);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        opacity: 1;
+        transform: scale(1);
+        transition: width 340ms var(--spring), opacity 220ms ease, transform 320ms var(--spring), background-color 220ms ease, color 220ms ease;
+      }
+      .mobile-dock-btn.active {
+        background: var(--accent-soft);
+        border: 1px solid var(--glass-border-highlight);
+        color: var(--text-primary);
+      }
+
+      .mobile-dock.with-player .mobile-dock-btn.active {
+        width: 44px;
+        height: 44px;
+        margin: 0 auto;
+      }
+
+      .mobile-dock.with-player .mobile-dock-btn:not(.active) {
+        width: 0;
+        opacity: 0;
+        transform: scale(0.4);
+        pointer-events: none;
+      }
+
+      .spotify-mini-bar {
+        pointer-events: auto;
+        flex: 1;
+        min-width: 0;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 10px 6px 7px;
+        border-radius: 99px;
+        background: var(--glass-bg);
+        backdrop-filter: blur(28px) saturate(190%);
+        -webkit-backdrop-filter: blur(28px) saturate(190%);
+        border: 1px solid var(--glass-border-highlight);
+        box-shadow: var(--glass-specular), 0 14px 34px rgba(0, 0, 0, 0.45);
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+        transition: all 340ms var(--spring);
+      }
+      .spotify-mini-bar.hidden {
+        opacity: 0;
+        transform: translate3d(20px, 0, 0) scale(0.92);
+        pointer-events: none;
+        display: none;
+      }
+
+      .mini-progress-line {
+        position: absolute;
+        bottom: 0;
+        left: 16px;
+        right: 16px;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.14);
+        overflow: hidden;
+      }
+      .mini-progress-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--accent-dyn);
+        transition: width 250ms linear;
+      }
+    }
+
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      background: rgba(0, 0, 0, 0.56);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+    .overlay-backdrop.open { display: flex; }
+
+    .drawer-left, .drawer-right {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 325px;
+      max-width: 88vw;
+      background: var(--glass-bg-elevated);
+      backdrop-filter: blur(34px) saturate(190%);
+      -webkit-backdrop-filter: blur(34px) saturate(190%);
+      padding: 20px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: var(--glass-specular);
+    }
+    .drawer-left { left: 0; border-right: 1px solid var(--glass-border-highlight); animation: drawerSlideLeft 300ms var(--spring) both; }
+    .drawer-right { right: 0; border-left: 1px solid var(--glass-border-highlight); animation: drawerSlideRight 300ms var(--spring) both; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 100%;
+      height: 100vh;
+      max-height: 100vh;
+      overflow-y: auto;
+      border-radius: 0;
+      background: linear-gradient(180deg, rgba(var(--ambient-r), var(--ambient-g), var(--ambient-b), 0.28) 0%, var(--glass-bg-elevated) 38%, var(--bg-base) 100%);
+      backdrop-filter: blur(34px) saturate(190%);
+      -webkit-backdrop-filter: blur(34px) saturate(190%);
+      border: none;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(86px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: sheetFromBottom 340ms var(--spring) both;
+    }
+
+    /* Compact floating close button for video / viewer modal */
+    .floating-close-x {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      right: 16px;
+      z-index: 90;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border-highlight);
+      background: var(--glass-bg-elevated);
+      backdrop-filter: blur(22px);
+      color: var(--text-primary);
+      font-size: 16px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: var(--glass-specular), 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .setting-group {
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-specular);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .setting-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+
+    .input-field, textarea.input-field {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: var(--text-primary);
+      font-size: 16px;
+      outline: none;
+    }
+
+    .changelog-item {
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: rgba(128, 128, 128, 0.08);
+      border: 1px solid var(--glass-border);
+      font-size: 11.5px;
+    }
+
+    .video-stage-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #000;
+      border: 1px solid var(--glass-border);
+      transition: transform 280ms var(--spring);
+    }
+    .video-stage-wrap.rotated { transform: rotate(90deg) scale(0.72); }
+    .video-lock-shield {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      background: rgba(0, 0, 0, 0.25);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .video-lock-shield.locked { display: flex; }
+
+    .toast {
+      position: fixed;
+      top: 66px;
+      right: 16px;
+      z-index: 95;
+      padding: 9px 15px;
+      border-radius: 99px;
+      background: var(--glass-bg-elevated);
+      backdrop-filter: blur(22px);
+      color: var(--text-primary);
+      border: 1px solid var(--glass-border-highlight);
+      box-shadow: var(--glass-specular);
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(-8px);
+      pointer-events: none;
+      transition: all 240ms var(--spring);
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="ambient-canvas">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <!-- Floating Hamburger Button (☰) -->
+  <button class="floating-menu-btn" id="openSettingsBtn" aria-label="Configuración">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+  </button>
+
+  <input type="file" id="driveUploadFileInput" style="display:none;" />
+  <input type="file" id="moviePosterUploadInput" accept="image/*" style="display:none;" />
+
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="desktop-rail">
+      <div>
+        <div class="brand-header">
+          <img src="/logo.svg" alt="Drive Studio" class="brand-logo" onerror="this.style.display='none'" />
+          <div>
+            <div class="brand-title">Drive Studio <span class="brand-badge">v3.5</span></div>
+            <div class="brand-sub" id="connectionStatusText">Sin conectar</div>
+          </div>
+        </div>
+
+        <nav class="nav-list">
+          <button class="nav-item active" data-module="drive">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 19h20L12 2z"/></svg>
+            Mi Unidad
+          </button>
+          <button class="nav-item" data-module="agency">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
+            Compartidos
+          </button>
+          <button class="nav-item" data-module="music">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            Música
+          </button>
+          <button class="nav-item" data-module="cinema">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor"/></svg>
+            Películas
+          </button>
+          <button class="nav-item" data-module="library">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            Libros
+          </button>
+        </nav>
+      </div>
+
+      <div class="rail-footer">
+        <div class="account-pill" id="railSettingsTrigger">
+          <div class="avatar-circle" id="activeAvatar">+</div>
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="activeAccountName">Conectar Google Drive</div>
+            <div style="font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="activeAccountEmail">Configurar cuenta</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-area">
+      <header class="top-header">
+        <div class="header-left">
+          <nav class="breadcrumbs" id="breadcrumbsBar"><span class="crumb-btn current">Mi Unidad</span></nav>
+        </div>
+
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" id="globalSearchInput" class="search-input" placeholder="Buscar..." />
+          <button class="search-clear-btn" id="clearSearchBtn" aria-label="Limpiar búsqueda">✕</button>
+        </div>
+      </header>
+
+      <div class="subnav-bar" id="subnavBar"></div>
+
+      <div class="content-wrap" id="mainContent"></div>
+    </main>
+  </div>
+
+  <!-- Desktop Persistent Audio Bar -->
+  <div class="desktop-player hidden" id="desktopPlayer">
+    <div style="display:flex;align-items:center;gap:12px;min-width:200px;cursor:pointer;" id="desktopNowPlayingInfo">
+      <div id="dpArt" style="width:44px;height:44px;border-radius:8px;background-size:cover;background-position:center;background-color:#222;flex-shrink:0;"></div>
+      <div style="min-width:0;">
+        <div id="dpTitle" style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">—</div>
+        <div id="dpMeta" class="tabular" style="font-size:11px;color:var(--text-secondary);">AUDIO</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <button class="icon-btn" id="dpPrevBtn" title="Anterior">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+      </button>
+      <button class="btn-primary" id="dpPlayBtn" style="width:40px;height:40px;padding:0;justify-content:center;"></button>
+      <button class="icon-btn" id="dpNextBtn" title="Siguiente">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+      </button>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span id="dpTime" class="tabular" style="font-size:11.5px;color:var(--text-secondary);">0:00 / 0:00</span>
+      <button class="btn-ghost" id="dpExpandBtn">Abrir reproductor</button>
+    </div>
+  </div>
+
+  <!-- Side-by-Side Liquid Glass Dock + Audio Pill with Horizontal Swipe -->
+  <div class="mobile-bottom-wrapper" id="mobileBottomWrapper">
+    <nav class="mobile-dock" id="mobileDock">
+      <button class="mobile-dock-btn active" data-module="drive" title="Mi Unidad">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 19h20L12 2z"/></svg>
+      </button>
+      <button class="mobile-dock-btn" data-module="agency" title="Compartidos">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
+      </button>
+      <button class="mobile-dock-btn" data-module="music" title="Música">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      </button>
+      <button class="mobile-dock-btn" data-module="cinema" title="Películas">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor"/></svg>
+      </button>
+      <button class="mobile-dock-btn" data-module="library" title="Libros">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+      </button>
+    </nav>
+
+    <div class="spotify-mini-bar hidden" id="mobileAudioPill">
+      <div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;">
+        <div id="mpArt" style="width:38px;height:38px;border-radius:50%;background-size:cover;background-position:center;background-color:var(--glass-bg);border:1px solid var(--glass-border-highlight);flex-shrink:0;"></div>
+        <div style="min-width:0;">
+          <div id="mpTitle" style="font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Pista</div>
+          <div id="mpSub" style="font-size:10.5px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">AUDIO</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+        <button class="offline-badge-btn" id="mpOfflineBtn" title="Descarga offline"></button>
+        <button id="mpPlayBtn" style="width:34px;height:34px;border:none;background:transparent;color:var(--text-primary);display:grid;place-items:center;cursor:pointer;"></button>
+      </div>
+      <div class="mini-progress-line"><div class="mini-progress-fill" id="miniProgressLine"></div></div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Now Playing Sheet -->
+  <div class="now-playing-sheet" id="fullPlayerSheet">
+    <div class="np-topbar">
+      <button class="icon-btn" id="closeFullPlayerBtn" aria-label="Minimizar reproductor">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div style="text-align:center;min-width:0;flex:1;padding:0 10px;">
+        <div style="font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(255,255,255,0.72);">Reproduciendo desde Drive</div>
+        <div id="fpQualityBadge" style="font-size:12px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Audio Lossless</div>
+      </div>
+      <button class="icon-btn" id="openQueueSheetBtn" title="Fila de reproducción">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1.5" fill="currentColor"/><circle cx="4" cy="12" r="1.5" fill="currentColor"/><circle cx="4" cy="18" r="1.5" fill="currentColor"/></svg>
+      </button>
+    </div>
+
+    <div class="np-artwork-wrap" id="fpArt">
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:440px;width:100%;margin:0 auto;">
+      <div style="min-width:0;flex:1;">
+        <h2 id="fpTitle" style="font-size:21px;font-weight:800;letter-spacing:-0.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">—</h2>
+        <p id="fpArtist" class="tabular" style="font-size:13.5px;color:rgba(255,255,255,0.75);margin-top:2px;">—</p>
+      </div>
+      <button class="offline-badge-btn" id="fpOfflineBtn" style="width:34px;height:34px;" title="Descargar offline"></button>
+    </div>
+
+    <div style="max-width:440px;width:100%;margin:16px auto 8px;">
+      <input type="range" id="fpSeekBar" min="0" max="100" value="0" style="width:100%;accent-color:#ffffff;" />
+      <div class="tabular" style="display:flex;justify-content:space-between;font-size:11px;color:rgba(255,255,255,0.7);margin-top:4px;">
+        <span id="fpElapsed">0:00</span>
+        <span id="fpDuration">0:00</span>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;max-width:340px;width:100%;margin:8px auto 0;">
+      <button class="icon-btn" id="fpShuffleBtn" style="background:none;border:none;" title="Aleatorio">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+      </button>
+      <button class="icon-btn" id="fpPrevBtn" style="background:none;border:none;" title="Anterior">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+      </button>
+      <button id="fpPlayBtn" style="width:62px;height:62px;border-radius:50%;border:none;background:#ffffff;color:#050505;display:grid;place-items:center;cursor:pointer;"></button>
+      <button class="icon-btn" id="fpNextBtn" style="background:none;border:none;" title="Siguiente">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+      </button>
+      <button class="icon-btn" id="fpRepeatBtn" style="background:none;border:none;" title="Repetir">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      </button>
+    </div>
+
+    <div class="np-lyrics-card" id="npLyricsCard" style="max-width:440px;width:100%;margin-left:auto;margin-right:auto;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:14px;font-weight:800;color:#fff;">Letra</span>
+        <div style="display:flex;gap:6px;">
+          <button class="icon-btn" id="toggleEditLyricsBtn" style="width:32px;height:32px;" title="Editar letra">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+          <button class="icon-btn" id="expandLyricsBtn" style="width:32px;height:32px;" title="Expandir letra">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="lyrics-scroll" id="lyricsContainer">
+        <span style="font-size:15px;color:rgba(255,255,255,0.65);">Selecciona una pista para ver su letra.</span>
+      </div>
+      <div id="lyricsEditorBox" style="display:none;flex-direction:column;gap:8px;">
+        <textarea id="customLyricsTextarea" rows="4" class="input-field" placeholder="Pega la letra aquí ([00:15.00] línea o texto plano)..."></textarea>
+        <button class="btn-primary" id="saveLyricsBtn" style="justify-content:center;">Guardar letra</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Queue Bottom Sheet (Direct Drag Reordering without needing an Edit button) -->
+  <div class="queue-sheet-backdrop" id="queueSheetBackdrop">
+    <div class="queue-sheet-panel" onclick="event.stopPropagation()">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div style="font-size:16px;font-weight:800;" id="queueSheetHeading">Fila de reproducción</div>
+          <div style="font-size:11.5px;color:var(--text-secondary);">Mantén o arrastra una pista para moverla</div>
+        </div>
+        <button class="icon-btn" id="closeQueueSheetBtn" style="width:32px;height:32px;">✕</button>
+      </div>
+      <div id="queueSheetList" style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:4px;"></div>
+    </div>
+  </div>
+
+  <!-- Left Settings Drawer (☰) -->
+  <div class="overlay-backdrop" id="settingsBackdrop">
+    <aside class="drawer-left" onclick="event.stopPropagation()">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <img src="/logo.svg" alt="Drive Studio" style="width:30px;height:30px;border-radius:8px;" onerror="this.style.display='none'" />
+          <div>
+            <div style="font-size:14.5px;font-weight:700;">Drive Studio v3.5</div>
+            <div style="font-size:11px;color:var(--text-muted);">Configuración & Actualizaciones</div>
+          </div>
+        </div>
+        <button class="icon-btn" id="closeSettingsBtn">✕</button>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">Cuenta de Google Drive</div>
+        <input type="text" id="googleClientIdInput" class="input-field" value="615801039350-5u1921f6fitm1jrclp6nigj2ecg0eq53.apps.googleusercontent.com" />
+        <div style="display:flex;gap:8px;">
+          <button class="btn-primary" id="connectGoogleBtn" style="flex:1;justify-content:center;">Conectar Drive</button>
+          <button class="btn-ghost" id="syncNowBtn" title="Resincronizar">↻</button>
+        </div>
+        <div id="oauthStatusNote" style="font-size:11.5px;color:var(--text-primary);word-break:break-word;"></div>
+      </div>
+
+      <div class="setting-group" id="connectedProfileBox" style="display:none;">
+        <div class="setting-label">Sesión Persistente</div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="avatar-circle" id="profileDrawerAvatar"></div>
+          <div style="min-width:0;flex:1;">
+            <div id="profileDrawerName" style="font-size:13px;font-weight:700;"></div>
+            <div id="profileDrawerEmail" style="font-size:11px;color:var(--text-muted);"></div>
+          </div>
+        </div>
+        <button class="btn-ghost" id="disconnectGoogleBtn" style="justify-content:center;">Cerrar sesión</button>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">Auto-actualización</div>
+        <label style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:600;cursor:pointer;">
+          <span>Buscar y aplicar actualizaciones</span>
+          <input type="checkbox" id="autoUpdateToggle" style="width:18px;height:18px;accent-color:var(--accent-dyn);" />
+        </label>
+        <button class="btn-ghost" id="checkUpdatesNowBtn" style="justify-content:center;font-size:12px;">Buscar actualización ahora</button>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">Historial de actualizaciones</div>
+        <div id="updateHistoryList" style="display:flex;flex-direction:column;gap:6px;max-height:150px;overflow-y:auto;"></div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">Descargas Offline</div>
+        <div class="tabular" id="offlineStatsText" style="font-size:12px;color:var(--text-secondary);">0 archivos guardados</div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-ghost" id="openOfflineManagerBtn" style="flex:1;justify-content:center;">Ver descargas</button>
+          <button class="btn-ghost" id="clearOfflineBtn" title="Eliminar todas">🗑</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">Tema</div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-ghost" id="themeDarkBtn" style="flex:1;justify-content:center;">🌑 Oscuro</button>
+          <button class="btn-ghost" id="themeLightBtn" style="flex:1;justify-content:center;">☀️ Claro</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Right Linked Folders Drawer -->
+  <div class="overlay-backdrop" id="linkedFoldersBackdrop">
+    <aside class="drawer-right" onclick="event.stopPropagation()">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div style="font-size:15px;font-weight:700;">Carpetas vinculadas</div>
+          <div style="font-size:11px;color:var(--text-muted);">Incluye automáticamente todas sus subcarpetas</div>
+        </div>
+        <button class="icon-btn" id="closeLinkedFoldersBtn">✕</button>
+      </div>
+      <input type="search" id="linkedFolderSearchInput" class="input-field" placeholder="Buscar carpeta..." />
+      <button class="btn-ghost" id="clearLinkedFoldersBtn" style="justify-content:center;font-size:12px;">Mostrar todo Drive</button>
+      <div id="linkedFoldersChecklist" style="display:flex;flex-direction:column;gap:6px;"></div>
+    </aside>
+  </div>
+
+  <!-- Folder Options & Offline Download Modal -->
+  <div class="overlay-backdrop" id="folderEditBackdrop">
+    <div class="modal-card" style="max-width:460px;height:auto;" onclick="event.stopPropagation()">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 style="font-size:15.5px;font-weight:700;" id="folderEditTitle">Opciones de carpeta</h3>
+        <button class="icon-btn" id="closeFolderEditBtn">✕</button>
+      </div>
+      <div class="setting-group">
+        <div class="setting-label">Descargas Offline</div>
+        <button class="btn-primary" id="downloadFolderOfflineBtn" style="justify-content:center;">⬇ Descargar carpeta completa</button>
+        <button class="btn-ghost" id="removeFolderOfflineBtn" style="justify-content:center;">Eliminar descargas de esta carpeta</button>
+        <div id="folderDownloadProgress" class="tabular" style="font-size:11.5px;color:var(--text-primary);"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <span class="setting-label">Portada de carpeta</span>
+        <input type="file" id="folderCoverUpload" accept="image/*" class="input-field" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Media / PDF / Book Reader Modal with Floating Close X -->
+  <div class="overlay-backdrop" id="previewBackdrop">
+    <button class="floating-close-x" id="closePreviewBtn" aria-label="Cerrar">✕</button>
+    <div class="modal-card" id="previewModalCard" onclick="event.stopPropagation()">
+      <div style="padding-right:44px;margin-bottom:4px;">
+        <h3 id="previewTitle" style="font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Visor</h3>
+      </div>
+      <div id="previewBody" style="flex:1;display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+  </div>
+
+  <!-- Delete Offline Confirmation Dialog -->
+  <div class="overlay-backdrop" id="confirmDeleteBackdrop">
+    <div class="modal-card" style="max-width:360px;height:auto;text-align:center;" onclick="event.stopPropagation()">
+      <h3 style="font-size:16px;font-weight:800;">¿Eliminar de Descargas?</h3>
+      <p id="confirmDeleteDesc" style="font-size:13px;color:var(--text-secondary);">No podrás usar este contenido en modo offline.</p>
+      <div style="display:flex;gap:10px;margin-top:6px;">
+        <button class="btn-ghost" id="cancelDeleteOfflineBtn" style="flex:1;justify-content:center;">Cancelar</button>
+        <button class="btn-primary" id="confirmDeleteOfflineBtn" style="flex:1;justify-content:center;">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="driveAudioElement" preload="metadata"></audio>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const APP_VERSION = 'v3.5';
+    const DEFAULT_GOOGLE_CLIENT_ID = '615801039350-5u1921f6fitm1jrclp6nigj2ecg0eq53.apps.googleusercontent.com';
+
+    const DEFAULT_CHANGELOG = [
+      { version: 'v3.5', date: '12 Dic 2026', summary: 'Legibilidad en modo claro, arrastre directo en cola, animación de aleatorio, respaldo FLAC, carpetas persistentes, buscador con X, películas en 4 columnas con portada y botón ✕ flotante.' },
+      { version: 'v3.4', date: '12 Dic 2026', summary: 'Visor full-screen para video/PDF/libros, pausa de música al leer, subida a Drive, icono de Drive, persistencia offline y centrado del dock.' },
+      { version: 'v3.3', date: '12 Dic 2026', summary: 'Dock expandible sin bloqueo, pestañas musicales con selector de vista propio, preparación de carátulas FLAC, auto-actualización e historial.' }
+    ];
+
+    const SVG_ICONS = {
+      drive: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2L2 19h20L12 2z"/><path d="M7 11l5 8 5-8"/></svg>',
+      playSm: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+      pauseSm: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
+      playLg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 21 12 7 20 7 4"/></svg>',
+      pauseLg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.2"/></svg>',
+      download: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>',
+      check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+      shuffle: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>',
+      folderGear: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><circle cx="17" cy="14" r="2.2"/></svg>'
+    };
+
+    const DEFAULT_STATE = {
+      module: 'drive',
+      subtab: 'shared',
+      currentFolderId: 'root',
+      search: '',
+      theme: 'dark',
+      autoUpdate: true,
+      cinemaCols: 4,
+      musicTabViews: {
+        albums: 'grid',
+        artists: 'list'
+      },
+      updateHistory: DEFAULT_CHANGELOG,
+      clientId: DEFAULT_GOOGLE_CLIENT_ID,
+      accessToken: '',
+      tokenExpiresAt: 0,
+      isLiveDrive: false,
+      actualRootId: '',
+      userProfile: null,
+      favorites: [],
+      folderCovers: {},
+      movieCovers: {},
+      customLyrics: {},
+      linkedFolders: { music: [], cinema: [], library: [] },
+      customPlaylists: []
+    };
+
+    let state = Object.assign({}, DEFAULT_STATE);
+    try {
+      const saved = JSON.parse(localStorage.getItem('drive_studio_v35_state') || localStorage.getItem('drive_studio_v34_state') || localStorage.getItem('drive_studio_v33_state') || 'null');
+      if (saved && typeof saved === 'object') {
+        state = Object.assign({}, DEFAULT_STATE, saved, {
+          clientId: saved.clientId || DEFAULT_GOOGLE_CLIENT_ID,
+          cinemaCols: saved.cinemaCols === 2 ? 2 : 4,
+          musicTabViews: Object.assign({ albums: 'grid', artists: 'list' }, saved.musicTabViews || {}),
+          linkedFolders: Object.assign({ music: [], cinema: [], library: [] }, saved.linkedFolders || {}),
+          folderCovers: Object.assign({}, saved.folderCovers || {}),
+          movieCovers: Object.assign({}, saved.movieCovers || {}),
+          updateHistory: Array.isArray(saved.updateHistory) && saved.updateHistory.length ? saved.updateHistory : DEFAULT_CHANGELOG
+        });
+      }
+    } catch (_) {}
+
+    function recordUpdateHistory(version, summary) {
+      const list = Array.isArray(state.updateHistory) ? [...state.updateHistory] : [...DEFAULT_CHANGELOG];
+      if (!list.some(item => item.version === version)) {
+        list.unshift({ version, date: new Date().toLocaleDateString('es-PE'), summary });
+        state.updateHistory = list.slice(0, 15);
+        saveState();
+      }
+      renderUpdateHistory();
+    }
+
+    function renderUpdateHistory() {
+      const el = document.getElementById('updateHistoryList');
+      if (!el) return;
+      el.innerHTML = (state.updateHistory || []).map(item => `
+        <div class="changelog-item">
+          <div style="display:flex;justify-content:space-between;font-weight:700;color:var(--text-primary);">
+            <span>${item.version}</span>
+            <span class="tabular" style="color:var(--text-muted);">${item.date}</span>
+          </div>
+          <div style="color:var(--text-secondary);margin-top:2px;">${item.summary}</div>
+        </div>
+      `).join('');
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', async () => {
+        try {
+          const reg = await navigator.serviceWorker.register('/sw.js');
+          if (state.autoUpdate && reg && reg.update) reg.update().catch(() => {});
+          if (reg) {
+            reg.addEventListener('updatefound', () => {
+              const nw = reg.installing;
+              if (nw) {
+                nw.addEventListener('statechange', () => {
+                  if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                    recordUpdateHistory(APP_VERSION, 'Nueva versión aplicada en segundo plano.');
+                    if (state.autoUpdate) showToast('Aplicación actualizada a v3.5');
+                  }
+                });
+              }
+            });
+          }
+        } catch (_) {}
+      });
+    }
+
+    function saveState() {
+      try { localStorage.setItem('drive_studio_v35_state', JSON.stringify(state)); } catch (_) {}
+      saveMetaRecord('appStateBackup', {
+        linkedFolders: state.linkedFolders,
+        folderCovers: state.folderCovers,
+        movieCovers: state.movieCovers,
+        favorites: state.favorites,
+        theme: state.theme,
+        cinemaCols: state.cinemaCols,
+        userProfile: state.userProfile
+      });
+    }
+
+    const DB_NAME = 'DriveStudioOfflineDB';
+    const DB_VER = 1;
+    let offlineIdsSet = new Set();
+    let extractedCoversCache = new Map();
+    let lyricsCache = new Map();
+    let moviePosterCache = new Map();
+
+    function openOfflineDB() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) return reject(new Error('No IndexedDB'));
+        const req = indexedDB.open(DB_NAME, DB_VER);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('files')) db.createObjectStore('files', { keyPath: 'id' });
+          if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveMetaRecord(key, value) {
+      try {
+        const db = await openOfflineDB();
+        const tx = db.transaction('meta', 'readwrite');
+        tx.objectStore('meta').put({ key, data: value });
+      } catch (_) {}
+    }
+
+    async function getMetaRecord(key) {
+      try {
+        const db = await openOfflineDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction('meta', 'readonly');
+          const req = tx.objectStore('meta').get(key);
+          req.onsuccess = () => resolve(req.result ? req.result.data : null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (_) { return null; }
+    }
+
+    async function saveOfflineFile(fileObj, blob) {
+      const db = await openOfflineDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('files', 'readwrite');
+        tx.objectStore('files').put({
+          id: fileObj.id,
+          name: fileObj.name || fileObj.title,
+          ext: fileObj.ext,
+          size: fileObj.size,
+          type: fileObj.type || 'audio',
+          savedAt: Date.now(),
+          blob: blob
+        });
+        tx.oncomplete = () => {
+          offlineIdsSet.add(fileObj.id);
+          updateOfflineStats();
+          resolve();
+        };
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function deleteOfflineFile(fileId) {
+      const db = await openOfflineDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction('files', 'readwrite');
+        tx.objectStore('files').delete(fileId);
+        tx.oncomplete = () => {
+          offlineIdsSet.delete(fileId);
+          updateOfflineStats();
+          resolve();
+        };
+      });
+    }
+
+    async function getOfflineFile(fileId) {
+      try {
+        const db = await openOfflineDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction('files', 'readonly');
+          const req = tx.objectStore('files').get(fileId);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (_) { return null; }
+    }
+
+    async function listAllOfflineFiles() {
+      try {
+        const db = await openOfflineDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction('files', 'readonly');
+          const req = tx.objectStore('files').getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        });
+      } catch (_) { return []; }
+    }
+
+    async function clearAllOfflineFiles() {
+      try {
+        const db = await openOfflineDB();
+        await new Promise((resolve) => {
+          const tx = db.transaction('files', 'readwrite');
+          tx.objectStore('files').clear();
+          tx.oncomplete = () => {
+            offlineIdsSet.clear();
+            updateOfflineStats();
+            resolve();
+          };
+        });
+      } catch (_) {}
+    }
+
+    async function saveCachedIndex(payload) {
+      await saveMetaRecord('driveIndex', payload);
+    }
+
+    async function loadCachedIndex() {
+      return await getMetaRecord('driveIndex');
+    }
+
+    async function updateOfflineStats() {
+      const all = await listAllOfflineFiles();
+      offlineIdsSet = new Set(all.map(x => x.id));
+      const totalBytes = all.reduce((acc, item) => acc + (item.blob ? item.blob.size : 0), 0);
+      const mb = (totalBytes / (1024 * 1024)).toFixed(1);
+      const el = document.getElementById('offlineStatsText');
+      if (el) el.textContent = `${all.length} archivos guardados (${mb} MB)`;
+    }
+
+    let liveFolders = [];
+    let liveFiles = [];
+    let liveTracks = [];
+    let liveMovies = [];
+    let liveBooks = [];
+    let lyricsFilesByFolder = new Map();
+
+    const audioEl = document.getElementById('driveAudioElement');
+    let audioState = {
+      queue: [],
+      currentIndex: -1,
+      isPlaying: false,
+      pausedForReading: false,
+      shuffle: false,
+      repeat: 'all',
+      selectedQueueIndices: new Set(),
+      dockExpandedManually: false
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    function formatTime(sec) {
+      if (!sec || !isFinite(sec)) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function syncBodyOverlayState() {
+      const fpOpen = document.getElementById('fullPlayerSheet').classList.contains('open');
+      const prevOpen = document.getElementById('previewBackdrop').classList.contains('open');
+      document.body.classList.toggle('full-sheet-mode', fpOpen || prevOpen);
+      document.body.classList.toggle('reading-mode', prevOpen);
+    }
+
+    function applyAmbientFromImageUrl(url) {
+      if (!url) return;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas');
+          c.width = 24;
+          c.height = 24;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, 24, 24);
+          const data = ctx.getImageData(0, 0, 24, 24).data;
+          let r = 0, g = 0, b = 0, count = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            const lum = (data[i] + data[i + 1] + data[i + 2]) / 3;
+            if (lum > 32 && lum < 235) {
+              r += data[i]; g += data[i + 1]; b += data[i + 2];
+              count++;
+            }
+          }
+          if (count > 0) {
+            const root = document.documentElement;
+            root.style.setProperty('--ambient-r', Math.min(220, Math.max(40, Math.round(r / count))));
+            root.style.setProperty('--ambient-g', Math.min(220, Math.max(40, Math.round(g / count))));
+            root.style.setProperty('--ambient-b', Math.min(220, Math.max(40, Math.round(b / count))));
+          }
+        } catch (_) {}
+      };
+      img.src = url;
+    }
+
+    async function extractFlacMetadata(track) {
+      if (extractedCoversCache.has(track.id)) return extractedCoversCache.get(track.id);
+      if (!state.accessToken || track.ext !== 'FLAC') return null;
+
+      try {
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${track.id}?alt=media&supportsAllDrives=true`, {
+          headers: { Authorization: `Bearer ${state.accessToken}`, Range: 'bytes=0-393215' }
+        });
+        if (!res.ok) return null;
+        const buf = await res.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        const view = new DataView(buf);
+
+        if (bytes.length < 42 || bytes[0] !== 0x66 || bytes[1] !== 0x4C || bytes[2] !== 0x61 || bytes[3] !== 0x43) {
+          return null;
+        }
+
+        let offset = 4;
+        let sampleRate = '';
+        let bitDepth = '';
+        let coverUrl = '';
+        let vorbisLyrics = '';
+
+        while (offset + 4 <= bytes.length) {
+          const headerByte = bytes[offset];
+          const isLast = (headerByte & 0x80) !== 0;
+          const blockType = headerByte & 0x7F;
+          const blockLen = (bytes[offset + 1] << 16) | (bytes[offset + 2] << 8) | bytes[offset + 3];
+          offset += 4;
+          if (offset + blockLen > bytes.length) break;
+
+          if (blockType === 0 && blockLen >= 18) {
+            const sr = (bytes[offset + 10] << 12) | (bytes[offset + 11] << 4) | (bytes[offset + 12] >> 4);
+            const bps = (((bytes[offset + 12] & 0x01) << 4) | (bytes[offset + 13] >> 4)) + 1;
+            if (sr > 0) sampleRate = `${(sr / 1000).toFixed(sr % 1000 === 0 ? 0 : 1)} kHz`;
+            if (bps > 0) bitDepth = `${bps}-bit`;
+          }
+
+          if (blockType === 4 && blockLen > 8) {
+            const vendorLen = view.getUint32(offset, true);
+            let p = offset + 4 + vendorLen;
+            if (p + 4 <= offset + blockLen) {
+              const userComments = view.getUint32(p, true);
+              p += 4;
+              for (let c = 0; c < userComments && p + 4 <= offset + blockLen; c++) {
+                const cLen = view.getUint32(p, true);
+                p += 4;
+                if (p + cLen <= offset + blockLen) {
+                  const tagStr = new TextDecoder().decode(bytes.slice(p, p + cLen));
+                  const upper = tagStr.toUpperCase();
+                  if (upper.startsWith('LYRICS=') || upper.startsWith('UNSYNCEDLYRICS=')) {
+                    vorbisLyrics = tagStr.split('=').slice(1).join('=');
+                  }
+                }
+                p += cLen;
+              }
+            }
+          }
+
+          if (blockType === 6 && blockLen > 32) {
+            let p = offset + 4;
+            const mimeLen = view.getUint32(p, false); p += 4;
+            const mime = new TextDecoder().decode(bytes.slice(p, p + mimeLen)); p += mimeLen;
+            const descLen = view.getUint32(p, false); p += 4 + descLen;
+            p += 16;
+            const picLen = view.getUint32(p, false); p += 4;
+            if (p + picLen <= offset + blockLen) {
+              const imgBlob = new Blob([bytes.slice(p, p + picLen)], { type: mime || 'image/jpeg' });
+              coverUrl = URL.createObjectURL(imgBlob);
+            }
+          }
+
+          offset += blockLen;
+          if (isLast) break;
+        }
+
+        const meta = { sampleRate, bitDepth, coverUrl, vorbisLyrics };
+        extractedCoversCache.set(track.id, meta);
+        if (coverUrl) track.coverUrl = coverUrl;
+        if (sampleRate) track.sampleRate = sampleRate;
+        if (bitDepth) track.bitDepth = bitDepth;
+        if (vorbisLyrics && !lyricsCache.has(track.id)) lyricsCache.set(track.id, vorbisLyrics);
+        return meta;
+      } catch (_) { return null; }
+    }
+
+    let preloadingCoversRunning = false;
+    window.prepareAllTrackCovers = async function(notifyUser = false) {
+      if (!state.accessToken) {
+        if (notifyUser) showToast('Conecta Google Drive primero');
+        return;
+      }
+      if (preloadingCoversRunning) {
+        if (notifyUser) showToast('Preparando carátulas...');
+        return;
+      }
+      preloadingCoversRunning = true;
+      const statusEl = document.getElementById('coverPrepStatus');
+      try {
+        let prepared = 0;
+        for (let i = 0; i < liveTracks.length; i++) {
+          const t = liveTracks[i];
+          if (statusEl) statusEl.textContent = `Carátulas: ${i + 1}/${liveTracks.length}`;
+          if (!t.coverUrl && t.ext === 'FLAC' && !extractedCoversCache.has(t.id)) {
+            const meta = await extractFlacMetadata(t);
+            if (meta && (meta.coverUrl || meta.sampleRate)) {
+              prepared++;
+              if (prepared % 3 === 0 && state.module === 'music') {
+                renderMainContent();
+                updatePlayerUI();
+              }
+            }
+          }
+        }
+        if (statusEl) statusEl.textContent = `Carátulas listas (${prepared} extraídas)`;
+        if (state.module === 'music') {
+          renderMainContent();
+          updatePlayerUI();
+        }
+        if (notifyUser) showToast(`Carátulas preparadas (${prepared} nuevas)`);
+      } finally {
+        preloadingCoversRunning = false;
+      }
+    };
+
+    function parseLyricsLines(rawText) {
+      if (!rawText) return [];
+      const lines = rawText.split(/\r?\n/).filter(l => l.trim().length > 0);
+      const parsed = [];
+      const timeRegex = /\[(\d{2}):(\d{2})(?:\.(\d{1,2}))?\]/g;
+      for (const line of lines) {
+        let match;
+        const stamps = [];
+        while ((match = timeRegex.exec(line)) !== null) {
+          const mins = parseInt(match[1], 10);
+          const secs = parseInt(match[2], 10);
+          const ms = match[3] ? parseInt(match[3].padEnd(2, '0'), 10) / 100 : 0;
+          stamps.push(mins * 60 + secs + ms);
+        }
+        const cleanText = line.replace(/\[\d{2}:\d{2}(?:\.\d{1,2})?\]/g, '').trim();
+        if (cleanText) parsed.push({ time: stamps.length ? stamps[0] : null, text: cleanText });
+      }
+      return parsed;
+    }
+
+    async function loadLyricsForTrack(track) {
+      if (!track) return '';
+      if (state.customLyrics[track.id]) return state.customLyrics[track.id];
+      if (lyricsCache.has(track.id)) return lyricsCache.get(track.id);
+
+      const folderLyrics = lyricsFilesByFolder.get(track.rawParentId || track.folderId) || [];
+      const normTitle = track.title.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const matchedFile = folderLyrics.find(f =>
+        f.baseName.toLowerCase().replace(/[^a-z0-9]/g, '').includes(normTitle) ||
+        normTitle.includes(f.baseName.toLowerCase().replace(/[^a-z0-9]/g, ''))
+      );
+
+      if (matchedFile && state.accessToken) {
+        try {
+          const res = await fetch(`https://www.googleapis.com/drive/v3/files/${matchedFile.id}?alt=media&supportsAllDrives=true`, {
+            headers: { Authorization: `Bearer ${state.accessToken}` }
+          });
+          if (res.ok) {
+            const text = await res.text();
+            lyricsCache.set(track.id, text);
+            return text;
+          }
+        } catch (_) {}
+      }
+
+      if (track.ext === 'FLAC') {
+        const meta = await extractFlacMetadata(track);
+        if (meta && meta.vorbisLyrics) return meta.vorbisLyrics;
+      }
+      return '';
+    }
+
+    async function renderLyricsIntoCard() {
+      const box = document.getElementById('lyricsContainer');
+      const track = audioState.queue[audioState.currentIndex];
+      if (!box || !track) return;
+      const rawLyrics = await loadLyricsForTrack(track);
+      document.getElementById('customLyricsTextarea').value = rawLyrics;
+      const lines = parseLyricsLines(rawLyrics);
+      if (!lines.length) {
+        box.innerHTML = `<span style="font-size:15px;color:rgba(255,255,255,0.65);">Sin letra .lrc/.txt en Drive. Pulsa ✎ para pegar la letra.</span>`;
+        return;
+      }
+      box.innerHTML = lines.map(l =>
+        `<div class="lyric-line" ${l.time !== null ? `data-t="${l.time}" onclick="seekToLyric(${l.time})"` : ''}>${l.text}</div>`
+      ).join('');
+      highlightActiveLyric(audioEl.currentTime || 0);
+    }
+
+    window.seekToLyric = function(sec) {
+      if (audioEl.duration) {
+        audioEl.currentTime = sec;
+        audioEl.play().catch(() => {});
+      }
+    };
+
+    function cleanMovieTitle(rawTitle) {
+      return rawTitle
+        .replace(/\b(1080p|2160p|4k|hdr|dolby|vision|bluray|web-dl|webrip|x264|x265|hevc|aac|dts|remaster|extended|director.?s?.?cut)\b/gi, '')
+        .replace(/[._\[\]\(\)\-]+/g, ' ')
+        .replace(/\b(19|20)\d{2}\b/g, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    }
+
+    async function fetchFreeMoviePoster(movie) {
+      if (state.movieCovers[movie.id]) return state.movieCovers[movie.id];
+      if (moviePosterCache.has(movie.id)) return moviePosterCache.get(movie.id);
+      if (movie.thumb) { moviePosterCache.set(movie.id, movie.thumb); return movie.thumb; }
+      const query = encodeURIComponent(cleanMovieTitle(movie.title));
+      if (!query) return '';
+      try {
+        const res = await fetch(`https://itunes.apple.com/search?term=${query}&media=movie&limit=1`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.results && data.results[0] && data.results[0].artworkUrl100) {
+            const hiRes = data.results[0].artworkUrl100.replace('100x100bb', '600x900bb');
+            moviePosterCache.set(movie.id, hiRes);
+            return hiRes;
+          }
+        }
+      } catch (_) {}
+      moviePosterCache.set(movie.id, '');
+      return '';
+    }
+
+    async function hydrateMoviePosters(movies) {
+      let changed = false;
+      for (const m of movies.slice(0, 24)) {
+        if (!state.movieCovers[m.id] && !m.poster && !moviePosterCache.has(m.id)) {
+          const art = await fetchFreeMoviePoster(m);
+          if (art) { m.poster = art; changed = true; }
+        }
+      }
+      if (changed && state.module === 'cinema') renderMainContent();
+    }
+
+    async function fetchDriveBlob(fileId) {
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media&supportsAllDrives=true`, {
+        headers: { Authorization: `Bearer ${state.accessToken}` }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.blob();
+    }
+
+    // Play audio with FLAC/codec fallback so unsupported FLAC streams don't fail silently
+    async function playTrackByIndex(idx) {
+      if (idx < 0 || idx >= audioState.queue.length) return;
+      const track = audioState.queue[idx];
+      audioState.currentIndex = idx;
+      audioState.pausedForReading = false;
+
+      const art = state.folderCovers[track.folderId] || track.coverUrl || track.thumb || '';
+      if (!art && track.ext === 'FLAC') {
+        extractFlacMetadata(track).then(() => {
+          updatePlayerUI();
+          if (track.coverUrl) applyAmbientFromImageUrl(track.coverUrl);
+        });
+      } else if (art) {
+        applyAmbientFromImageUrl(art);
+      }
+
+      try {
+        if (audioEl.src && audioEl.src.startsWith('blob:')) URL.revokeObjectURL(audioEl.src);
+        const offlineRecord = await getOfflineFile(track.id);
+        let blob = null;
+        if (offlineRecord && offlineRecord.blob) {
+          blob = offlineRecord.blob;
+        } else {
+          if (!state.accessToken) {
+            showToast('Sin conexión: descarga esta pista antes para oírla offline');
+            return;
+          }
+          showToast(`Cargando: ${track.title}`);
+          blob = await fetchDriveBlob(track.id);
+        }
+
+        const mime = track.ext === 'FLAC' ? 'audio/flac' : (blob.type || 'audio/mpeg');
+        const typedBlob = new Blob([blob], { type: mime });
+        const blobUrl = URL.createObjectURL(typedBlob);
+        audioEl.src = blobUrl;
+
+        try {
+          await audioEl.play();
+          audioState.isPlaying = true;
+        } catch (_) {
+          // Fallback: decode via Web Audio API when native FLAC decoder rejects a custom sample rate/frame
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            const ctx = new AudioCtx();
+            const arrBuf = await blob.arrayBuffer();
+            const decoded = await ctx.decodeAudioData(arrBuf);
+            const src = ctx.createBufferSource();
+            src.buffer = decoded;
+            src.connect(ctx.destination);
+            src.start(0);
+            audioState.isPlaying = true;
+            showToast('Reproduciendo FLAC con decodificador interno');
+          } else {
+            throw new Error('Unsupported format');
+          }
+        }
+      } catch (_) {
+        audioState.isPlaying = false;
+        showToast('Este archivo FLAC no es compatible con el navegador');
+      }
+      updatePlayerUI();
+      renderLyricsIntoCard();
+      if (state.module === 'music') renderMainContent();
+      if (document.getElementById('queueSheetBackdrop').classList.contains('open')) renderQueueSheet();
+    }
+
+    function togglePlayPause() {
+      if (!audioState.queue.length) return;
+      if (audioState.currentIndex === -1) { playTrackByIndex(0); return; }
+      if (audioEl.paused) {
+        audioEl.play().then(() => { audioState.isPlaying = true; audioState.pausedForReading = false; updatePlayerUI(); }).catch(() => {});
+      } else {
+        audioEl.pause();
+        audioState.isPlaying = false;
+        updatePlayerUI();
+      }
+      if (state.module === 'music') renderMainContent();
+    }
+
+    function playNextTrack() {
+      if (!audioState.queue.length) return;
+      if (audioState.repeat === 'one') { playTrackByIndex(audioState.currentIndex); return; }
+      if (audioState.shuffle) { playTrackByIndex(Math.floor(Math.random() * audioState.queue.length)); return; }
+      const next = audioState.currentIndex + 1;
+      if (next < audioState.queue.length) playTrackByIndex(next);
+      else if (audioState.repeat === 'all') playTrackByIndex(0);
+      else { audioState.isPlaying = false; updatePlayerUI(); }
+    }
+
+    function playPrevTrack() {
+      if (!audioState.queue.length) return;
+      const prev = audioState.currentIndex - 1;
+      playTrackByIndex(prev >= 0 ? prev : audioState.queue.length - 1);
+    }
+
+    function highlightActiveLyric(curSec) {
+      const lines = document.querySelectorAll('#lyricsContainer .lyric-line[data-t]');
+      if (!lines.length) return;
+      let activeEl = null;
+      lines.forEach(el => {
+        const t = parseFloat(el.dataset.t);
+        if (!isNaN(t) && curSec >= t) activeEl = el;
+      });
+      lines.forEach(el => el.classList.remove('active'));
+      if (activeEl) {
+        activeEl.classList.add('active');
+        activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    audioEl.addEventListener('timeupdate', () => {
+      const cur = audioEl.currentTime || 0;
+      const dur = audioEl.duration || 0;
+      document.getElementById('dpTime').textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+      document.getElementById('fpElapsed').textContent = formatTime(cur);
+      document.getElementById('fpDuration').textContent = formatTime(dur);
+      if (dur > 0) {
+        const pct = Math.round((cur / dur) * 100);
+        document.getElementById('fpSeekBar').value = pct;
+        document.getElementById('miniProgressLine').style.width = `${pct}%`;
+      }
+      highlightActiveLyric(cur);
+    });
+    audioEl.addEventListener('ended', playNextTrack);
+
+    function syncShuffleVisual() {
+      const fpBtn = document.getElementById('fpShuffleBtn');
+      const hdrBtn = document.getElementById('headerShuffleBtn');
+      if (fpBtn) fpBtn.classList.toggle('active', !!audioState.shuffle);
+      if (hdrBtn) hdrBtn.classList.toggle('active', !!audioState.shuffle);
+    }
+
+    function syncMobileDockState() {
+      const dock = document.getElementById('mobileDock');
+      const hasTrack = audioState.currentIndex >= 0 && audioState.queue.length > 0;
+      const isReading = document.body.classList.contains('reading-mode');
+      const shouldCollapse = (hasTrack && !audioState.dockExpandedManually) || isReading;
+      dock.classList.toggle('with-player', shouldCollapse);
+    }
+
+    function updatePlayerUI() {
+      const track = audioState.queue[audioState.currentIndex];
+      const dp = document.getElementById('desktopPlayer');
+      const mp = document.getElementById('mobileAudioPill');
+      syncShuffleVisual();
+
+      if (!track) {
+        dp.classList.add('hidden');
+        mp.classList.add('hidden');
+        syncMobileDockState();
+        return;
+      }
+
+      dp.classList.remove('hidden');
+      mp.classList.remove('hidden');
+      syncMobileDockState();
+
+      document.getElementById('dpPlayBtn').innerHTML = audioState.isPlaying ? SVG_ICONS.pauseSm : SVG_ICONS.playSm;
+      document.getElementById('mpPlayBtn').innerHTML = audioState.isPlaying ? SVG_ICONS.pauseSm : SVG_ICONS.playSm;
+      document.getElementById('fpPlayBtn').innerHTML = audioState.isPlaying ? SVG_ICONS.pauseLg : SVG_ICONS.playLg;
+
+      const spec = track.sampleRate ? `${track.sampleRate} · ${track.bitDepth}` : `${track.ext} · ${track.size}`;
+      document.getElementById('dpTitle').textContent = track.title;
+      document.getElementById('dpMeta').textContent = spec;
+      document.getElementById('mpTitle').textContent = track.title;
+      document.getElementById('mpSub').textContent = spec;
+      document.getElementById('fpTitle').textContent = track.title;
+      document.getElementById('fpArtist').textContent = spec;
+      document.getElementById('fpQualityBadge').textContent = track.sampleRate ? `${track.ext} ${track.sampleRate}` : `${track.ext} Lossless`;
+
+      const isOff = offlineIdsSet.has(track.id);
+      const mpOff = document.getElementById('mpOfflineBtn');
+      const fpOff = document.getElementById('fpOfflineBtn');
+      mpOff.innerHTML = isOff ? SVG_ICONS.check : SVG_ICONS.download;
+      mpOff.classList.toggle('downloaded', isOff);
+      fpOff.innerHTML = isOff ? SVG_ICONS.check : SVG_ICONS.download;
+      fpOff.classList.toggle('downloaded', isOff);
+
+      const artUrl = state.folderCovers[track.folderId] || track.coverUrl || track.thumb || '';
+      const fpArtEl = document.getElementById('fpArt');
+      if (artUrl) {
+        document.getElementById('dpArt').style.backgroundImage = `url('${artUrl}')`;
+        document.getElementById('mpArt').style.backgroundImage = `url('${artUrl}')`;
+        fpArtEl.style.backgroundImage = `url('${artUrl}')`;
+        fpArtEl.innerHTML = '';
+      } else {
+        document.getElementById('dpArt').style.backgroundImage = 'none';
+        document.getElementById('mpArt').style.backgroundImage = 'none';
+        fpArtEl.style.backgroundImage = 'none';
+        fpArtEl.innerHTML = `<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`;
+      }
+    }
+
+    // Direct hold-and-drag reordering in Queue Sheet without needing an Edit button
+    let queueDragSrcIdx = null;
+    function renderQueueSheet() {
+      const list = document.getElementById('queueSheetList');
+      list.innerHTML = audioState.queue.map((t, i) => {
+        const isCurrent = i === audioState.currentIndex;
+        const art = state.folderCovers[t.folderId] || t.coverUrl || t.thumb || '';
+        return `
+          <div class="clean-row ${isCurrent ? 'playing' : ''}" data-qidx="${i}" onclick="playTrackByIndex(${i})">
+            <div class="row-thumb" style="width:42px;height:42px;${art ? `background-image:url('${art}')` : ''}">${!art ? '🎵' : ''}</div>
+            <div class="row-main">
+              <div class="row-title" style="font-size:13.5px;">${t.title}</div>
+              <div class="row-sub" style="font-size:11.5px;">${t.sampleRate ? `${t.sampleRate} · ${t.bitDepth}` : t.ext}</div>
+            </div>
+            <span style="color:var(--text-muted);font-size:15px;padding:0 6px;cursor:grab;" title="Mantén y arrastra">☰</span>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.clean-row').forEach((row) => {
+        const idx = parseInt(row.dataset.qidx, 10);
+        let holdTimer = null;
+        let activeDrag = false;
+
+        row.addEventListener('touchstart', (e) => {
+          const touchY = e.touches[0].clientY;
+          holdTimer = setTimeout(() => {
+            activeDrag = true;
+            queueDragSrcIdx = idx;
+            row.classList.add('dragging-item');
+            if (navigator.vibrate) navigator.vibrate(20);
+          }, 180);
+          row._startDragY = touchY;
+        }, { passive: true });
+
+        row.addEventListener('touchmove', (e) => {
+          if (!activeDrag || queueDragSrcIdx === null) {
+            if (Math.abs(e.touches[0].clientY - (row._startDragY || 0)) > 12) clearTimeout(holdTimer);
+            return;
+          }
+          e.preventDefault();
+          const curY = e.touches[0].clientY;
+          const rows = [...list.querySelectorAll('.clean-row')];
+          for (const targetRow of rows) {
+            const r = targetRow.getBoundingClientRect();
+            const targetIdx = parseInt(targetRow.dataset.qidx, 10);
+            if (curY >= r.top && curY <= r.bottom && targetIdx !== queueDragSrcIdx) {
+              const curTrack = audioState.queue[audioState.currentIndex];
+              const moved = audioState.queue.splice(queueDragSrcIdx, 1)[0];
+              audioState.queue.splice(targetIdx, 0, moved);
+              audioState.currentIndex = curTrack ? audioState.queue.findIndex(x => x.id === curTrack.id) : -1;
+              queueDragSrcIdx = targetIdx;
+              renderQueueSheet();
+              break;
+            }
+          }
+        }, { passive: false });
+
+        const endDrag = () => {
+          clearTimeout(holdTimer);
+          activeDrag = false;
+          queueDragSrcIdx = null;
+          row.classList.remove('dragging-item');
+        };
+        row.addEventListener('touchend', endDrag);
+        row.addEventListener('touchcancel', endDrag);
+      });
+    }
+
+    let pendingDeleteCallback = null;
+    function askConfirmDeleteOffline(descText, onConfirm) {
+      document.getElementById('confirmDeleteDesc').textContent = descText;
+      pendingDeleteCallback = onConfirm;
+      document.getElementById('confirmDeleteBackdrop').classList.add('open');
+    }
+
+    window.handleTrackOfflineToggle = async function(e, trackId) {
+      if (e) e.stopPropagation();
+      const track = liveTracks.find(t => t.id === trackId) || audioState.queue[audioState.currentIndex];
+      if (!track) return;
+
+      if (offlineIdsSet.has(track.id)) {
+        askConfirmDeleteOffline(`No podrás escuchar "${track.title}" en modo offline.`, async () => {
+          await deleteOfflineFile(track.id);
+          showToast('Eliminado de descargas');
+          updatePlayerUI();
+          renderMainContent();
+        });
+        return;
+      }
+
+      if (!state.accessToken) { showToast('Conecta Google Drive primero'); return; }
+      showToast(`Descargando: ${track.title}...`);
+      try {
+        const blob = await fetchDriveBlob(track.id);
+        await saveOfflineFile({ id: track.id, name: track.title, ext: track.ext, size: track.size, type: 'audio' }, blob);
+        showToast('Guardado en descargas offline');
+        updatePlayerUI();
+        renderMainContent();
+      } catch (_) { showToast('Error al descargar'); }
+    };
+
+    function getDescendantFolderIds(rootFolderIds) {
+      const result = new Set(rootFolderIds);
+      let added = true;
+      while (added) {
+        added = false;
+        for (const f of liveFolders) {
+          if (result.has(f.parentId) && !result.has(f.id)) {
+            result.add(f.id);
+            added = true;
+          }
+        }
+      }
+      return result;
+    }
+
+    function filterByLinkedFolders(items, mod) {
+      const selectedRoots = (state.linkedFolders[mod] || []).filter(id => liveFolders.some(f => f.id === id));
+      if (!selectedRoots.length) return items;
+      const allAllowedFolders = getDescendantFolderIds(selectedRoots);
+      return items.filter(it => allAllowedFolders.has(it.folderId));
+    }
+
+    function applyPreferences() {
+      const html = document.documentElement;
+      if (state.theme === 'light') html.classList.add('light');
+      else html.classList.remove('light');
+
+      document.getElementById('googleClientIdInput').value = state.clientId || DEFAULT_GOOGLE_CLIENT_ID;
+      document.getElementById('autoUpdateToggle').checked = !!state.autoUpdate;
+      renderUpdateHistory();
+
+      const profile = state.userProfile;
+      const profileBox = document.getElementById('connectedProfileBox');
+
+      if ((state.isLiveDrive || liveFolders.length > 0) && profile) {
+        document.getElementById('connectionStatusText').textContent = state.accessToken ? 'Conectado' : 'Sesión guardada · Offline';
+        document.getElementById('activeAccountName').textContent = profile.name || profile.email;
+        document.getElementById('activeAccountEmail').textContent = profile.email;
+        document.getElementById('activeAvatar').innerHTML = profile.picture
+          ? `<img src="${profile.picture}" alt="Avatar" />`
+          : (profile.email || 'G')[0].toUpperCase();
+
+        profileBox.style.display = 'flex';
+        document.getElementById('profileDrawerName').textContent = profile.name || profile.email;
+        document.getElementById('profileDrawerEmail').textContent = profile.email;
+        document.getElementById('profileDrawerAvatar').innerHTML = profile.picture
+          ? `<img src="${profile.picture}" alt="Avatar" />`
+          : (profile.email || 'G')[0].toUpperCase();
+      } else {
+        document.getElementById('connectionStatusText').textContent = 'Sin conectar';
+        document.getElementById('activeAccountName').textContent = 'Conectar Google Drive';
+        document.getElementById('activeAccountEmail').textContent = 'Configurar cuenta';
+        document.getElementById('activeAvatar').textContent = '+';
+        profileBox.style.display = 'none';
+      }
+    }
+
+    async function fetchGoogleUserInfo() {
+      if (!state.accessToken) return;
+      try {
+        const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${state.accessToken}` }
+        });
+        if (res.ok) {
+          state.userProfile = await res.json();
+          saveState();
+          applyPreferences();
+        }
+      } catch (_) {}
+    }
+
+    window.connectRealGoogleDrive = function(silent = false) {
+      const clientId = (document.getElementById('googleClientIdInput').value || '').trim() || DEFAULT_GOOGLE_CLIENT_ID;
+      state.clientId = clientId;
+      saveState();
+
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        showToast('Cargando Google Sign-In... reintenta en 2s');
+        return;
+      }
+
+      const tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email',
+        callback: async (resp) => {
+          if (resp.error) return;
+          state.accessToken = resp.access_token;
+          state.tokenExpiresAt = Date.now() + ((resp.expires_in || 3500) * 1000);
+          state.isLiveDrive = true;
+          saveState();
+          document.getElementById('oauthStatusNote').textContent = 'Sincronizando...';
+          await fetchGoogleUserInfo();
+          await fetchLiveDriveData();
+          document.getElementById('oauthStatusNote').textContent = `Conectado (${liveFolders.length} carpetas)`;
+          document.getElementById('settingsBackdrop').classList.remove('open');
+        }
+      });
+
+      const promptMode = (silent || state.userProfile) ? '' : 'consent';
+      tokenClient.requestAccessToken({ prompt: promptMode });
+    };
+
+    function disconnectGoogleDrive() {
+      if (state.accessToken && window.google && google.accounts && google.accounts.oauth2) {
+        google.accounts.oauth2.revoke(state.accessToken, () => {});
+      }
+      state.accessToken = '';
+      state.tokenExpiresAt = 0;
+      state.isLiveDrive = false;
+      state.userProfile = null;
+      saveState();
+      liveFolders = [];
+      liveFiles = [];
+      liveTracks = [];
+      liveMovies = [];
+      liveBooks = [];
+      audioState.queue = [];
+      audioState.currentIndex = -1;
+      audioEl.pause();
+      audioEl.src = '';
+      applyPreferences();
+      updatePlayerUI();
+      renderAll();
+    }
+
+    window.triggerDriveUpload = function() {
+      if (!state.accessToken) {
+        showToast('Conecta Google Drive primero para subir archivos');
+        return;
+      }
+      document.getElementById('driveUploadFileInput').click();
+    };
+
+    document.getElementById('driveUploadFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file || !state.accessToken) return;
+      showToast(`Subiendo ${file.name}...`);
+      try {
+        const parents = (state.currentFolderId && state.currentFolderId !== 'root') ? [state.currentFolderId] : [];
+        const metadata = { name: file.name, parents };
+        const form = new FormData();
+        form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+        form.append('file', file);
+
+        const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${state.accessToken}` },
+          body: form
+        });
+        if (!res.ok) throw new Error('Error al subir');
+        showToast(`Subido a Drive: ${file.name}`);
+        await fetchLiveDriveData();
+      } catch (_) {
+        showToast('No se pudo subir el archivo (revisa permisos de escritura)');
+      }
+    });
+
+    function processDriveItems(allItems, realRootId) {
+      const folderIdSet = new Set(allItems.filter(it => it.mimeType === 'application/vnd.google-apps.folder').map(it => it.id));
+      const folderNameMap = new Map(allItems.filter(it => it.mimeType === 'application/vnd.google-apps.folder').map(it => [it.id, it.name]));
+      const folderCoverImages = new Map();
+      lyricsFilesByFolder = new Map();
+
+      allItems.forEach((it) => {
+        const pId = (it.parents && it.parents[0]) ? it.parents[0] : '';
+        if (it.mimeType && it.mimeType.startsWith('image/') && it.thumbnailLink) {
+          const lower = it.name.toLowerCase();
+          if (lower.startsWith('cover.') || lower.startsWith('folder.') || lower.startsWith('front.') || lower.startsWith('album.')) {
+            if (pId && !folderCoverImages.has(pId)) folderCoverImages.set(pId, it.thumbnailLink.replace('=s220', '=s600'));
+          }
+        }
+        const extLower = (it.name.split('.').pop() || '').toLowerCase();
+        if (extLower === 'lrc' || extLower === 'txt') {
+          const arr = lyricsFilesByFolder.get(pId) || [];
+          arr.push({ id: it.id, baseName: it.name.replace(/\.[^/.]+$/, '') });
+          lyricsFilesByFolder.set(pId, arr);
+        }
+      });
+
+      const folders = [];
+      const files = [];
+      const tracks = [];
+      const movies = [];
+      const books = [];
+
+      allItems.forEach((item) => {
+        const rawParent = (item.parents && item.parents[0]) ? item.parents[0] : '';
+        let parentId = 'root';
+        if (rawParent && rawParent !== realRootId && folderIdSet.has(rawParent)) parentId = rawParent;
+
+        const updated = item.modifiedTime ? new Date(item.modifiedTime).toLocaleDateString('es-PE') : '';
+        const ext = (item.name.split('.').pop() || 'FILE').toUpperCase().slice(0, 5);
+        const sizeMb = item.size ? `${(Number(item.size) / (1024 * 1024)).toFixed(1)} MB` : 'Drive';
+
+        if (item.mimeType === 'application/vnd.google-apps.folder') {
+          folders.push({
+            id: item.id,
+            parentId,
+            name: item.name,
+            shared: !!(item.shared || item.sharedWithMeTime),
+            updated,
+            shareUrl: item.webViewLink || `https://drive.google.com/drive/folders/${item.id}`
+          });
+        } else {
+          const isAudio = (item.mimeType && item.mimeType.startsWith('audio/')) || ['FLAC', 'MP3', 'WAV', 'M4A', 'OGG', 'ALAC', 'AAC'].includes(ext);
+          const isVideo = (item.mimeType && item.mimeType.startsWith('video/')) || ['MP4', 'MKV', 'MOV', 'AVI', 'WEBM', 'M4V'].includes(ext);
+          const isBook = ['PDF', 'EPUB', 'MOBI', 'AZW3', 'TXT', 'MD'].includes(ext);
+
+          const fileObj = {
+            id: item.id,
+            parentId,
+            name: item.name,
+            ext,
+            mimeType: item.mimeType || '',
+            type: isVideo ? 'video' : isAudio ? 'audio' : isBook ? 'book' : 'doc',
+            size: sizeMb,
+            updated,
+            shared: !!(item.shared || item.sharedWithMeTime),
+            webViewLink: item.webViewLink,
+            thumb: item.thumbnailLink || ''
+          };
+          files.push(fileObj);
+
+          if (isAudio) {
+            const folderArt = folderCoverImages.get(rawParent) || '';
+            const cachedMeta = extractedCoversCache.get(item.id);
+            tracks.push({
+              id: item.id,
+              folderId: parentId,
+              rawParentId: rawParent,
+              folderName: folderNameMap.get(rawParent) || 'Carpeta principal',
+              title: item.name.replace(/\.[^/.]+$/, ''),
+              ext,
+              size: sizeMb,
+              updated,
+              thumb: item.thumbnailLink || '',
+              coverUrl: (cachedMeta && cachedMeta.coverUrl) || folderArt || '',
+              sampleRate: (cachedMeta && cachedMeta.sampleRate) || '',
+              bitDepth: (cachedMeta && cachedMeta.bitDepth) || ''
+            });
+          }
+          if (isVideo) {
+            const customMovieArt = state.movieCovers[item.id] || '';
+            const cachedPoster = moviePosterCache.get(item.id);
+            movies.push({
+              id: item.id,
+              folderId: parentId,
+              title: item.name.replace(/\.[^/.]+$/, ''),
+              cleanTitle: cleanMovieTitle(item.name.replace(/\.[^/.]+$/, '')),
+              ext,
+              size: sizeMb,
+              updated,
+              webViewLink: item.webViewLink,
+              thumb: item.thumbnailLink ? item.thumbnailLink.replace('=s220', '=s600') : '',
+              poster: customMovieArt || cachedPoster || ''
+            });
+          }
+          if (isBook) {
+            books.push({
+              id: item.id,
+              folderId: parentId,
+              title: item.name.replace(/\.[^/.]+$/, ''),
+              ext,
+              size: sizeMb,
+              updated,
+              webViewLink: item.webViewLink,
+              thumb: item.thumbnailLink ? item.thumbnailLink.replace('=s220', '=s600') : ''
+            });
+          }
+        }
+      });
+
+      folders.sort((a, b) => a.name.localeCompare(b.name));
+      files.sort((a, b) => a.name.localeCompare(b.name));
+
+      liveFolders = folders;
+      liveFiles = files;
+      liveTracks = tracks;
+      liveMovies = movies;
+      liveBooks = books;
+      audioState.queue = [...tracks];
+    }
+
+    async function fetchLiveDriveData() {
+      if (!state.accessToken) return;
+      try {
+        const rootRes = await fetch('https://www.googleapis.com/drive/v3/files/root?fields=id', {
+          headers: { Authorization: `Bearer ${state.accessToken}` }
+        });
+        const rootData = await rootRes.json();
+        if (!rootRes.ok) {
+          if (rootRes.status === 401) { connectRealGoogleDrive(true); return; }
+          return;
+        }
+        const realRootId = rootData.id || '';
+        state.actualRootId = realRootId;
+
+        let allItems = [];
+        let pageToken = '';
+        let pages = 0;
+        const query = encodeURIComponent('trashed = false');
+        const fields = encodeURIComponent('nextPageToken,files(id,name,mimeType,parents,shared,sharedWithMeTime,size,modifiedTime,webViewLink,thumbnailLink)');
+
+        do {
+          const url = `https://www.googleapis.com/drive/v3/files?pageSize=500&q=${query}&fields=${fields}&includeItemsFromAllDrives=true&supportsAllDrives=true${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
+          const res = await fetch(url, { headers: { Authorization: `Bearer ${state.accessToken}` } });
+          const data = await res.json();
+          if (!res.ok) return;
+          if (Array.isArray(data.files)) allItems = allItems.concat(data.files);
+          pageToken = data.nextPageToken || '';
+          pages++;
+        } while (pageToken && pages < 6);
+
+        processDriveItems(allItems, realRootId);
+        await saveCachedIndex({ allItems, realRootId });
+        applyPreferences();
+        renderAll();
+        if (state.autoUpdate) prepareAllTrackCovers(false);
+      } catch (_) {}
+    }
+
+    function pushNavHistory(label) {
+      try {
+        window.history.pushState({ dsNav: true, module: state.module, subtab: state.subtab, folder: state.currentFolderId }, label || '');
+      } catch (_) {}
+    }
+
+    function setModule(mod, skipHistory = false) {
+      state.module = mod;
+      const defaultSub = { drive: 'shared', agency: 'clients', music: 'tracks', cinema: 'movies', library: 'shelf' };
+      state.subtab = defaultSub[mod] || 'shared';
+      if (!skipHistory) pushNavHistory(mod);
+      renderAll();
+    }
+
+    function getFolderPath(folderId) {
+      const path = [];
+      let curr = liveFolders.find(f => f.id === folderId);
+      let guard = 0;
+      while (curr && guard < 15) {
+        path.unshift(curr);
+        curr = liveFolders.find(f => f.id === curr.parentId);
+        guard++;
+      }
+      return path;
+    }
+
+    function renderBreadcrumbs() {
+      const bar = document.getElementById('breadcrumbsBar');
+      const titles = { drive: 'Mi Unidad', agency: 'Compartidos', music: 'Música', cinema: 'Películas', library: 'Libros' };
+      if (state.module !== 'drive' || state.subtab !== 'explorer') {
+        bar.innerHTML = `<span class="crumb-btn current">${titles[state.module]}</span>`;
+        return;
+      }
+      const path = getFolderPath(state.currentFolderId);
+      let html = `<button class="crumb-btn ${path.length === 0 ? 'current' : ''}" onclick="openFolder('root')">Mi Unidad</button>`;
+      path.forEach((f, idx) => {
+        const isLast = idx === path.length - 1;
+        html += `<span style="color:var(--text-muted);">/</span>
+                 <button class="crumb-btn ${isLast ? 'current' : ''}" onclick="openFolder('${f.id}')">${f.name}</button>`;
+      });
+      bar.innerHTML = html;
+    }
+
+    window.openFolder = function(folderId) {
+      state.module = 'drive';
+      state.subtab = 'explorer';
+      state.currentFolderId = folderId;
+      pushNavHistory(folderId);
+      renderAll();
+    };
+
+    function renderSubnav() {
+      const bar = document.getElementById('subnavBar');
+      const tabsMap = {
+        drive: [
+          { id: 'shared', label: 'Compartidos' },
+          { id: 'favorites', label: `Favoritos (${state.favorites.length})` },
+          { id: 'explorer', label: 'Carpetas y archivos' }
+        ],
+        agency: [{ id: 'clients', label: 'Carpetas compartidas' }],
+        music: [
+          { id: 'tracks', label: 'Canciones' },
+          { id: 'albums', label: 'Álbumes' },
+          { id: 'artists', label: 'Carpetas' },
+          { id: 'playlists', label: 'Playlists' }
+        ],
+        cinema: [{ id: 'movies', label: 'Cartelera' }],
+        library: [{ id: 'shelf', label: 'Biblioteca' }]
+      };
+      const tabs = tabsMap[state.module] || [];
+      const hasLinked = ['music', 'cinema', 'library'].includes(state.module);
+      const count = (state.linkedFolders[state.module] || []).length;
+      const linkedBtn = hasLinked
+        ? `<button class="source-btn" onclick="openLinkedFoldersDrawer()" title="Vincular carpetas">${SVG_ICONS.folderGear}<span>${count || 'Todas'}</span></button>`
+        : '';
+      const pillsHtml = tabs.map(t => `<button class="pill-tab ${state.subtab === t.id ? 'active' : ''}" onclick="setSubtab('${t.id}')">${t.label}</button>`).join('');
+      bar.innerHTML = `<div class="pill-tabs">${linkedBtn}${pillsHtml}</div>`;
+    }
+
+    window.setSubtab = function(sub) { state.subtab = sub; renderAll(); };
+
+    window.toggleMusicSubView = function(tabKey, viewMode) {
+      state.musicTabViews[tabKey] = viewMode;
+      saveState();
+      renderMainContent();
+    };
+
+    window.setCinemaCols = function(cols) {
+      state.cinemaCols = cols === 2 ? 2 : 4;
+      saveState();
+      renderMainContent();
+    };
+
+    let targetMovieCoverId = null;
+    window.triggerMovieCoverUpload = function(e, movieId) {
+      e.stopPropagation();
+      targetMovieCoverId = movieId;
+      document.getElementById('moviePosterUploadInput').click();
+    };
+
+    document.getElementById('moviePosterUploadInput').addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!f || !targetMovieCoverId) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.movieCovers[targetMovieCoverId] = reader.result;
+        const m = liveMovies.find(x => x.id === targetMovieCoverId);
+        if (m) m.poster = reader.result;
+        saveState();
+        renderMainContent();
+        showToast('Carátula de película guardada');
+      };
+      reader.readAsDataURL(f);
+    });
+
+    window.toggleFavorite = function(e, itemId) {
+      e.stopPropagation();
+      const set = new Set(state.favorites || []);
+      if (set.has(itemId)) { set.delete(itemId); showToast('Quitado de favoritos'); }
+      else { set.add(itemId); showToast('Añadido a favoritos'); }
+      state.favorites = [...set];
+      saveState();
+      renderSubnav();
+      renderMainContent();
+    };
+
+    let editingFolderId = null;
+    window.openFolderCoverModal = function(e, folderId) {
+      e.stopPropagation();
+      editingFolderId = folderId;
+      const folder = liveFolders.find(f => f.id === folderId);
+      document.getElementById('folderEditTitle').textContent = folder ? folder.name : 'Carpeta';
+      document.getElementById('folderDownloadProgress').textContent = '';
+      document.getElementById('folderEditBackdrop').classList.add('open');
+    };
+
+    async function downloadFolderForOffline() {
+      if (!editingFolderId || !state.accessToken) { showToast('Conecta Google Drive primero'); return; }
+      const allowedFolderIds = getDescendantFolderIds([editingFolderId]);
+      const filesInTree = liveFiles.filter(f => allowedFolderIds.has(f.parentId));
+      const progEl = document.getElementById('folderDownloadProgress');
+      if (!filesInTree.length) { progEl.textContent = 'No hay archivos descargables aquí.'; return; }
+
+      let done = 0;
+      for (const f of filesInTree) {
+        progEl.textContent = `Descargando ${done + 1} de ${filesInTree.length}: ${f.name}...`;
+        try {
+          if (!offlineIdsSet.has(f.id)) {
+            const blob = await fetchDriveBlob(f.id);
+            await saveOfflineFile(f, blob);
+          }
+          done++;
+        } catch (_) {}
+      }
+      progEl.textContent = `✓ ${done} archivos guardados offline.`;
+      showToast(`Carpeta descargada (${done} archivos)`);
+      renderMainContent();
+    }
+
+    async function removeFolderOffline() {
+      if (!editingFolderId) return;
+      const allowedFolderIds = getDescendantFolderIds([editingFolderId]);
+      const filesInTree = liveFiles.filter(f => allowedFolderIds.has(f.parentId) && offlineIdsSet.has(f.id));
+      for (const f of filesInTree) await deleteOfflineFile(f.id);
+      document.getElementById('folderDownloadProgress').textContent = `Eliminados ${filesInTree.length} archivos offline.`;
+      showToast('Descargas eliminadas');
+      renderMainContent();
+    }
+
+    window.copyShareLink = function(e, url, name) {
+      e.stopPropagation();
+      if (url && navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
+      showToast(`Enlace copiado: ${name}`);
+    };
+
+    function renderCleanFolderRow(f, showShare = false) {
+      const isFav = (state.favorites || []).includes(f.id);
+      const customCover = state.folderCovers[f.id];
+      const thumbStyle = customCover ? `background-image:url('${customCover}');` : '';
+      return `
+        <div class="clean-row animate-row" onclick="openFolder('${f.id}')">
+          <div class="row-thumb" style="${thumbStyle}">
+            ${!customCover ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>` : ''}
+          </div>
+          <div class="row-main">
+            <div class="row-title">${f.name}</div>
+            <div class="row-sub tabular">${f.updated || 'Carpeta'}${f.shared ? ' · Compartida' : ''}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+            <button class="icon-btn" style="width:32px;height:32px;background:none;border:none;color:${isFav ? 'var(--accent-dyn)' : 'var(--text-secondary)'};" onclick="toggleFavorite(event, '${f.id}')">${isFav ? '★' : '☆'}</button>
+            ${showShare ? `<button class="icon-btn" style="width:32px;height:32px;background:none;border:none;" title="Copiar enlace" onclick="copyShareLink(event, '${f.shareUrl || ''}', '${f.name.replace(/'/g, '')}')">🔗</button>` : ''}
+            <button class="icon-btn" style="width:32px;height:32px;background:none;border:none;" onclick="openFolderCoverModal(event, '${f.id}')">•••</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCleanFileRow(f) {
+      const isFav = (state.favorites || []).includes(f.id);
+      const isOff = offlineIdsSet.has(f.id);
+      const thumbStyle = f.thumb ? `background-image:url('${f.thumb}');` : '';
+      return `
+        <div class="clean-row animate-row" onclick="openFilePreview('${f.id}')">
+          <div class="row-thumb" style="${thumbStyle}">
+            ${!f.thumb ? SVG_ICONS.drive : ''}
+          </div>
+          <div class="row-main">
+            <div class="row-title">${f.name}</div>
+            <div class="row-sub tabular">
+              ${isOff ? `<span style="font-weight:700;">✓ Offline</span> · ` : ''}
+              <span>${f.ext} · ${f.size}</span>
+            </div>
+          </div>
+          <button class="icon-btn" style="width:32px;height:32px;background:none;border:none;color:${isFav ? 'var(--accent-dyn)' : 'var(--text-secondary)'};" onclick="toggleFavorite(event, '${f.id}')">${isFav ? '★' : '☆'}</button>
+        </div>
+      `;
+    }
+
+    function renderSpotifyTrackRow(t, idx) {
+      const cur = audioState.queue[audioState.currentIndex];
+      const isPlaying = cur && cur.id === t.id;
+      const art = state.folderCovers[t.folderId] || t.coverUrl || t.thumb || '';
+      const isOff = offlineIdsSet.has(t.id);
+      const specText = t.sampleRate ? `${t.sampleRate} · ${t.bitDepth}` : `${t.ext} · ${t.size}`;
+      return `
+        <div class="clean-row ${isPlaying ? 'playing' : ''} animate-row" onclick="playFilteredTrack(${idx})">
+          <div class="row-thumb" style="${art ? `background-image:url('${art}');` : ''}">
+            ${!art ? '🎵' : ''}
+          </div>
+          <div class="row-main">
+            <div class="row-title">
+              ${isPlaying ? `<span class="eq-bars ${audioState.isPlaying ? '' : 'paused'}"><span></span><span></span><span></span></span>` : ''}
+              <span style="overflow:hidden;text-overflow:ellipsis;">${t.title}</span>
+            </div>
+            <div class="row-sub tabular">
+              ${isOff ? `<span style="font-weight:700;">✓</span>` : ''}
+              <span>${specText}</span>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+            <button class="offline-badge-btn ${isOff ? 'downloaded' : ''}" title="${isOff ? 'Eliminar descarga' : 'Descargar offline'}" onclick="handleTrackOfflineToggle(event, '${t.id}')">${isOff ? SVG_ICONS.check : SVG_ICONS.download}</button>
+            <button class="icon-btn" style="width:32px;height:32px;background:none;border:none;" title="Agregar a fila" onclick="addToQueue(event, '${t.id}')">•••</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMainContent() {
+      const wrap = document.getElementById('mainContent');
+      const q = state.search.toLowerCase().trim();
+
+      if (!state.isLiveDrive && liveFolders.length === 0) {
+        wrap.innerHTML = `
+          <div style="padding:32px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;">
+            <div style="font-size:16px;font-weight:700;">Conecta tu cuenta de Google Drive</div>
+            <p style="font-size:13px;color:var(--text-secondary);max-width:400px;">Inicia sesión una sola vez para ver tus carpetas compartidas, música, películas y libros.</p>
+            <button class="btn-primary" onclick="connectRealGoogleDrive(false)">Conectar Google Drive</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.module === 'drive') {
+        if (state.subtab === 'shared') {
+          const sharedFolders = liveFolders.filter(f => f.shared && (!q || f.name.toLowerCase().includes(q)));
+          const sharedFiles = liveFiles.filter(f => f.shared && (!q || f.name.toLowerCase().includes(q)));
+          wrap.innerHTML = `
+            <section>
+              <div class="section-head"><span class="section-title">Carpetas Compartidas (${sharedFolders.length})</span></div>
+              <div class="clean-list">${sharedFolders.length ? sharedFolders.map(f => renderCleanFolderRow(f, true)).join('') : `<p style="font-size:13px;color:var(--text-muted);padding:12px 4px;">Sin carpetas compartidas.</p>`}</div>
+            </section>
+            ${sharedFiles.length ? `
+              <section>
+                <div class="section-head"><span class="section-title">Archivos Compartidos (${sharedFiles.length})</span></div>
+                <div class="clean-list">${sharedFiles.slice(0, 120).map(renderCleanFileRow).join('')}</div>
+              </section>
+            ` : ''}
+          `;
+          return;
+        }
+
+        if (state.subtab === 'favorites') {
+          const favSet = new Set(state.favorites || []);
+          const favFolders = liveFolders.filter(f => favSet.has(f.id) && (!q || f.name.toLowerCase().includes(q)));
+          const favFiles = liveFiles.filter(f => favSet.has(f.id) && (!q || f.name.toLowerCase().includes(q)));
+          wrap.innerHTML = `
+            <section>
+              <div class="section-head"><span class="section-title">Favoritos (${favFolders.length + favFiles.length})</span></div>
+              <div class="clean-list">
+                ${favFolders.map(f => renderCleanFolderRow(f, false)).join('')}
+                ${favFiles.map(renderCleanFileRow).join('')}
+                ${(!favFolders.length && !favFiles.length) ? `<p style="font-size:13px;color:var(--text-muted);padding:12px 4px;">Toca ☆ en cualquier carpeta o archivo para guardarlo aquí.</p>` : ''}
+              </div>
+            </section>
+          `;
+          return;
+        }
+
+        const childFolders = liveFolders.filter(f => q ? f.name.toLowerCase().includes(q) : f.parentId === state.currentFolderId);
+        const childFiles = liveFiles.filter(f => q ? f.name.toLowerCase().includes(q) : f.parentId === state.currentFolderId);
+        wrap.innerHTML = `
+          <section>
+            <div class="section-head">
+              <span class="section-title">Carpetas (${childFolders.length})</span>
+              <button class="pill-tab" onclick="triggerDriveUpload()">+ Subir archivo</button>
+            </div>
+            <div class="clean-list">${childFolders.length ? childFolders.map(f => renderCleanFolderRow(f, false)).join('') : `<p style="font-size:13px;color:var(--text-muted);padding:8px 4px;">Sin subcarpetas aquí.</p>`}</div>
+          </section>
+          <section>
+            <div class="section-head">
+              <span class="section-title">Archivos (${childFiles.length})</span>
+              <button class="pill-tab" onclick="triggerDriveUpload()">+ Subir a Drive</button>
+            </div>
+            <div class="clean-list">${childFiles.length ? childFiles.slice(0, 250).map(renderCleanFileRow).join('') : `<p style="font-size:13px;color:var(--text-muted);padding:8px 4px;">Sin archivos en este nivel.</p>`}</div>
+          </section>
+        `;
+        return;
+      }
+
+      if (state.module === 'agency') {
+        const shared = liveFolders.filter(f => f.shared && (!q || f.name.toLowerCase().includes(q)));
+        wrap.innerHTML = `
+          <section>
+            <div class="section-head"><span class="section-title">Compartidos (${shared.length})</span></div>
+            <div class="clean-list">${shared.length ? shared.map(f => renderCleanFolderRow(f, true)).join('') : `<p style="font-size:13px;color:var(--text-muted);">No hay carpetas compartidas.</p>`}</div>
+          </section>
+        `;
+        return;
+      }
+
+      if (state.module === 'music') {
+        const tracks = filterByLinkedFolders(liveTracks, 'music').filter(t => !q || t.title.toLowerCase().includes(q));
+
+        if (state.subtab === 'albums') {
+          const viewMode = state.musicTabViews.albums || 'grid';
+          wrap.innerHTML = `
+            <section>
+              <div class="section-head">
+                <span class="section-title">Álbumes (${tracks.length})</span>
+                <div style="display:flex;gap:6px;">
+                  <button class="pill-tab ${viewMode === 'grid' ? 'active' : ''}" onclick="toggleMusicSubView('albums', 'grid')">⊞ Cuadrícula</button>
+                  <button class="pill-tab ${viewMode === 'list' ? 'active' : ''}" onclick="toggleMusicSubView('albums', 'list')">☰ Lista</button>
+                </div>
+              </div>
+              ${viewMode === 'grid'
+                ? `<div class="grid-2col">${tracks.slice(0, 300).map((t, i) => {
+                    const art = state.folderCovers[t.folderId] || t.coverUrl || t.thumb || '';
+                    return `
+                      <div class="grid-card animate-row" onclick="playFilteredTrack(${i})">
+                        <div class="grid-card-art" style="${art ? `background-image:url('${art}')` : ''}">${!art ? '💿' : ''}</div>
+                        <div class="row-title" style="font-size:13px;">${t.title}</div>
+                        <div class="row-sub tabular">${t.sampleRate || t.ext}</div>
+                      </div>
+                    `;
+                  }).join('')}</div>`
+                : `<div class="clean-list">${tracks.slice(0, 400).map((t, i) => renderSpotifyTrackRow(t, i)).join('')}</div>`}
+            </section>
+          `;
+          return;
+        }
+
+        if (state.subtab === 'artists') {
+          const viewMode = state.musicTabViews.artists || 'list';
+          const grouped = new Map();
+          tracks.forEach((t, idx) => {
+            const key = t.folderName || 'Carpeta';
+            if (!grouped.has(key)) grouped.set(key, { name: key, count: 0, firstIdx: idx, art: state.folderCovers[t.folderId] || t.coverUrl || t.thumb || '' });
+            const g = grouped.get(key);
+            g.count++;
+            if (!g.art && (state.folderCovers[t.folderId] || t.coverUrl || t.thumb)) g.art = state.folderCovers[t.folderId] || t.coverUrl || t.thumb;
+          });
+          const groups = [...grouped.values()];
+          wrap.innerHTML = `
+            <section>
+              <div class="section-head">
+                <span class="section-title">Carpetas (${groups.length})</span>
+                <div style="display:flex;gap:6px;">
+                  <button class="pill-tab ${viewMode === 'list' ? 'active' : ''}" onclick="toggleMusicSubView('artists', 'list')">☰ Lista</button>
+                  <button class="pill-tab ${viewMode === 'grid' ? 'active' : ''}" onclick="toggleMusicSubView('artists', 'grid')">⊞ Cuadrícula</button>
+                </div>
+              </div>
+              ${viewMode === 'grid'
+                ? `<div class="grid-2col">${groups.map(g => `
+                    <div class="grid-card animate-row" onclick="playFilteredTrack(${g.firstIdx})">
+                      <div class="grid-card-art" style="${g.art ? `background-image:url('${g.art}')` : ''}">${!g.art ? '📁' : ''}</div>
+                      <div class="row-title" style="font-size:13px;">${g.name}</div>
+                      <div class="row-sub tabular">${g.count} pistas</div>
+                    </div>
+                  `).join('')}</div>`
+                : `<div class="clean-list">${groups.map(g => `
+                    <div class="clean-row animate-row" onclick="playFilteredTrack(${g.firstIdx})">
+                      <div class="row-thumb" style="${g.art ? `background-image:url('${g.art}')` : ''}">${!g.art ? '📁' : ''}</div>
+                      <div class="row-main">
+                        <div class="row-title">${g.name}</div>
+                        <div class="row-sub tabular">${g.count} pistas</div>
+                      </div>
+                    </div>
+                  `).join('')}</div>`}
+            </section>
+          `;
+          return;
+        }
+
+        if (state.subtab === 'playlists') {
+          wrap.innerHTML = `
+            <section>
+              <div class="section-head"><span class="section-title">Playlists (${state.customPlaylists.length})</span></div>
+              <div class="clean-list">
+                ${state.customPlaylists.length ? state.customPlaylists.map(pl => `
+                  <div class="clean-row" onclick="playPlaylist('${pl.id}')">
+                    <div class="row-thumb">🎶</div>
+                    <div class="row-main">
+                      <div class="row-title">${pl.name}</div>
+                      <div class="row-sub tabular">${pl.trackIds.length} canciones</div>
+                    </div>
+                    <button class="play-fab-dyn" style="width:36px;height:36px;">${SVG_ICONS.playSm}</button>
+                  </div>`).join('') : `<p style="font-size:13px;color:var(--text-muted);">Aún no tienes playlists guardadas.</p>`}
+              </div>
+            </section>
+          `;
+          return;
+        }
+
+        const allDownloaded = tracks.length > 0 && tracks.every(t => offlineIdsSet.has(t.id));
+        wrap.innerHTML = `
+          <div>
+            <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <div>
+                <div style="font-size:22px;font-weight:800;letter-spacing:-0.02em;">Música</div>
+                <div class="tabular" style="font-size:12px;color:var(--text-secondary);margin-top:2px;">${tracks.length} canciones</div>
+              </div>
+              <button class="pill-tab" onclick="prepareAllTrackCovers(true)">Preparar carátulas</button>
+            </div>
+            <div id="coverPrepStatus" class="tabular" style="font-size:11px;color:var(--text-muted);margin-top:4px;"></div>
+
+            <div class="music-header-controls">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <button class="offline-badge-btn ${allDownloaded ? 'downloaded' : ''}" id="downloadAllMusicBtn" style="width:34px;height:34px;" title="Descargar lista offline">${allDownloaded ? SVG_ICONS.check : SVG_ICONS.download}</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:14px;">
+                <button class="icon-btn ${audioState.shuffle ? 'active' : ''}" id="headerShuffleBtn" style="background:none;border:none;color:${audioState.shuffle ? 'var(--accent-dyn)' : 'var(--text-secondary)'};" onclick="toggleShuffleFromHeader()" title="Aleatorio">${SVG_ICONS.shuffle}</button>
+                <button class="play-fab-dyn" onclick="playFilteredTrack(0)">${audioState.isPlaying ? SVG_ICONS.pauseLg : SVG_ICONS.playLg}</button>
+              </div>
+            </div>
+
+            <div class="clean-list">
+              ${tracks.length ? tracks.slice(0, 500).map((t, i) => renderSpotifyTrackRow(t, i)).join('') : `<p style="font-size:13px;color:var(--text-muted);padding:12px 4px;">No se encontraron pistas de audio.</p>`}
+            </div>
+          </div>
+        `;
+        const dlAllBtn = document.getElementById('downloadAllMusicBtn');
+        if (dlAllBtn) dlAllBtn.addEventListener('click', () => downloadTracksListOffline(tracks));
+        return;
+      }
+
+      if (state.module === 'cinema') {
+        const movies = filterByLinkedFolders(liveMovies, 'cinema').filter(m => !q || m.title.toLowerCase().includes(q));
+        const colsClass = state.cinemaCols === 2 ? 'cols-2' : 'cols-4';
+        wrap.innerHTML = `
+          <section>
+            <div class="section-head">
+              <span class="section-title">Películas (${movies.length})</span>
+              <div style="display:flex;gap:6px;">
+                <button class="pill-tab ${state.cinemaCols === 4 ? 'active' : ''}" onclick="setCinemaCols(4)">4 col</button>
+                <button class="pill-tab ${state.cinemaCols === 2 ? 'active' : ''}" onclick="setCinemaCols(2)">2 col</button>
+              </div>
+            </div>
+            ${movies.length ? `
+              <div class="poster-grid ${colsClass}">
+                ${movies.map(m => {
+                  const art = state.movieCovers[m.id] || m.poster || m.thumb || '';
+                  const isOff = offlineIdsSet.has(m.id);
+                  return `
+                    <div class="poster-tile animate-row" onclick="openFilePreview('${m.id}')">
+                      <div class="poster-img" style="${art ? `background-image:url('${art}')` : ''}">
+                        <span class="chip-dark">${isOff ? '✓' : m.ext}</span>
+                        <button onclick="triggerMovieCoverUpload(event, '${m.id}')" title="Añadir carátula" style="margin-left:auto;width:22px;height:22px;border-radius:50%;border:1px solid rgba(255,255,255,0.28);background:rgba(0,0,0,0.65);color:#fff;font-size:11px;display:grid;place-items:center;cursor:pointer;">✎</button>
+                      </div>
+                      <div style="font-size:${state.cinemaCols === 4 ? '11px' : '12.5px'};font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.cleanTitle || m.title}</div>
+                      <div class="tabular" style="font-size:10px;color:var(--text-secondary);">${m.size}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : `<p style="font-size:13px;color:var(--text-muted);">No hay videos en las carpetas seleccionadas.</p>`}
+          </section>
+        `;
+        hydrateMoviePosters(movies);
+        return;
+      }
+
+      if (state.module === 'library') {
+        const books = filterByLinkedFolders(liveBooks, 'library').filter(b => !q || b.title.toLowerCase().includes(q));
+        wrap.innerHTML = `
+          <section>
+            <div class="section-head"><span class="section-title">Libros (${books.length})</span></div>
+            ${books.length ? `
+              <div class="poster-grid cols-2">
+                ${books.slice(0, 250).map(b => {
+                  const isOff = offlineIdsSet.has(b.id);
+                  return `
+                    <div class="poster-tile animate-row" onclick="openFilePreview('${b.id}')">
+                      <div class="poster-img" style="${b.thumb ? `background-image:url('${b.thumb}')` : ''}">
+                        ${!b.thumb ? `<span style="margin:auto;font-size:28px;">📖</span>` : ''}
+                        <span class="chip-dark">${isOff ? '✓ Offline' : b.ext}</span>
+                      </div>
+                      <div style="font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${b.title}</div>
+                      <div class="tabular" style="font-size:11px;color:var(--text-secondary);">${b.ext} · ${b.size}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : `<p style="font-size:13px;color:var(--text-muted);">No hay libros o PDFs en las carpetas seleccionadas.</p>`}
+          </section>
+        `;
+      }
+    }
+
+    async function downloadTracksListOffline(tracks) {
+      if (!state.accessToken) { showToast('Conecta Google Drive primero'); return; }
+      const pending = tracks.filter(t => !offlineIdsSet.has(t.id));
+      if (!pending.length) {
+        askConfirmDeleteOffline(`¿Eliminar las ${tracks.length} canciones descargadas de esta lista?`, async () => {
+          for (const t of tracks) await deleteOfflineFile(t.id);
+          showToast('Descargas eliminadas');
+          updatePlayerUI();
+          renderMainContent();
+        });
+        return;
+      }
+      showToast(`Descargando ${pending.length} canciones...`);
+      for (const t of pending) {
+        try {
+          const blob = await fetchDriveBlob(t.id);
+          await saveOfflineFile({ id: t.id, name: t.title, ext: t.ext, size: t.size, type: 'audio' }, blob);
+        } catch (_) {}
+      }
+      showToast('Lista descargada offline');
+      updatePlayerUI();
+      renderMainContent();
+    }
+
+    window.toggleShuffleFromHeader = function() {
+      audioState.shuffle = !audioState.shuffle;
+      syncShuffleVisual();
+      showToast(`Aleatorio: ${audioState.shuffle ? 'Activado' : 'Desactivado'}`);
+    };
+
+    window.playFilteredTrack = function(idx) {
+      const tracks = filterByLinkedFolders(liveTracks, 'music');
+      audioState.queue = [...tracks];
+      playTrackByIndex(idx);
+    };
+
+    window.addToQueue = function(e, trackId) {
+      e.stopPropagation();
+      const track = liveTracks.find(t => t.id === trackId);
+      if (track) { audioState.queue.push(track); showToast(`Añadido a la fila: ${track.title}`); }
+    };
+
+    window.playPlaylist = function(plId) {
+      const pl = state.customPlaylists.find(p => p.id === plId);
+      if (!pl) return;
+      const tracks = pl.trackIds.map(id => liveTracks.find(t => t.id === id)).filter(Boolean);
+      if (tracks.length) { audioState.queue = tracks; playTrackByIndex(0); }
+    };
+
+    async function extractEpubText(blob) {
+      try {
+        const buf = await blob.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        const view = new DataView(buf);
+        let offset = 0;
+        let texts = [];
+
+        while (offset + 30 < bytes.length) {
+          if (view.getUint32(offset, true) !== 0x04034b50) break;
+          const compression = view.getUint16(offset + 8, true);
+          const compSize = view.getUint32(offset + 18, true);
+          const nameLen = view.getUint16(offset + 26, true);
+          const extraLen = view.getUint16(offset + 28, true);
+          const fileName = new TextDecoder().decode(bytes.slice(offset + 30, offset + 30 + nameLen));
+          const dataStart = offset + 30 + nameLen + extraLen;
+          const dataEnd = dataStart + compSize;
+          if (dataEnd > bytes.length) break;
+
+          if (/\.(xhtml|html|htm|txt)$/i.test(fileName) && !fileName.includes('nav.') && !fileName.includes('toc.')) {
+            const slice = bytes.slice(dataStart, dataEnd);
+            let rawBytes = slice;
+            if (compression === 8 && 'DecompressionStream' in window) {
+              const ds = new DecompressionStream('deflate-raw');
+              const writer = ds.writable.getWriter();
+              writer.write(slice);
+              writer.close();
+              const outBuf = await new Response(ds.readable).arrayBuffer();
+              rawBytes = new Uint8Array(outBuf);
+            }
+            if (compression === 0 || compression === 8) {
+              const htmlStr = new TextDecoder().decode(rawBytes);
+              const doc = new DOMParser().parseFromString(htmlStr, 'text/html');
+              const bodyText = (doc.body && doc.body.textContent) ? doc.body.textContent.trim() : '';
+              if (bodyText.length > 40) texts.push(bodyText);
+            }
+          }
+          offset = dataEnd;
+          if (texts.join('\n').length > 60000) break;
+        }
+        return texts.join('\n\n');
+      } catch (_) { return ''; }
+    }
+
+    function pauseMusicForReading() {
+      if (audioState.isPlaying && !audioEl.paused) {
+        audioEl.pause();
+        audioState.isPlaying = false;
+        audioState.pausedForReading = true;
+        updatePlayerUI();
+      }
+    }
+
+    window.openFilePreview = async function(fileId) {
+      const file = liveFiles.find(f => f.id === fileId);
+      if (!file) return;
+
+      const isBookOrPdf = (file.type === 'book' || ['PDF', 'EPUB', 'TXT', 'MD'].includes(file.ext));
+      if (isBookOrPdf || file.type === 'video') pauseMusicForReading();
+
+      document.getElementById('previewTitle').textContent = file.name;
+      const body = document.getElementById('previewBody');
+      body.innerHTML = `<div style="padding:28px 16px;text-align:center;color:var(--text-secondary);">Cargando...</div>`;
+      document.getElementById('previewBackdrop').classList.add('open');
+      syncBodyOverlayState();
+      syncMobileDockState();
+
+      let mediaHtml = '';
+      const offlineRec = await getOfflineFile(file.id);
+
+      try {
+        if (file.type === 'video') {
+          let videoSrc = '';
+          if (offlineRec && offlineRec.blob) {
+            videoSrc = URL.createObjectURL(offlineRec.blob);
+          } else if (state.accessToken) {
+            const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media&supportsAllDrives=true`, {
+              headers: { Authorization: `Bearer ${state.accessToken}` }
+            });
+            if (resp.ok) videoSrc = URL.createObjectURL(await resp.blob());
+          }
+
+          if (videoSrc) {
+            mediaHtml = `
+              <div class="video-stage-wrap" id="videoStageWrap" style="flex:1;display:flex;align-items:center;">
+                <div class="video-lock-shield" id="videoLockShield">
+                  <button class="btn-primary" onclick="toggleVideoLock()">🔓 Desbloquear</button>
+                </div>
+                <video id="customVideoEl" src="${videoSrc}" controls playsinline autoplay style="width:100%;max-height:64vh;display:block;background:#000;"></video>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:8px;">
+                <button class="pill-tab" style="padding:5px 10px;font-size:11.5px;" onclick="seekVideoBy(-10)">-10s</button>
+                <button class="pill-tab" style="padding:5px 10px;font-size:11.5px;" onclick="seekVideoBy(10)">+10s</button>
+                <button class="pill-tab" style="padding:5px 10px;font-size:11.5px;" onclick="rotateVideoStage()">Girar</button>
+                <button class="pill-tab" style="padding:5px 10px;font-size:11.5px;" onclick="toggleVideoLock()">Bloquear</button>
+                <button class="pill-tab" style="padding:5px 10px;font-size:11.5px;" onclick="enterVideoFullscreen()">Pantalla completa</button>
+              </div>
+            `;
+          } else {
+            mediaHtml = `
+              <div style="flex:1;min-height:58vh;background:#000;border-radius:14px;overflow:hidden;">
+                <iframe src="https://drive.google.com/file/d/${file.id}/preview" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:100%;min-height:58vh;border:none;"></iframe>
+              </div>
+            `;
+          }
+        } else if (file.ext === 'PDF') {
+          if (offlineRec && offlineRec.blob) {
+            const pdfBlob = new Blob([offlineRec.blob], { type: 'application/pdf' });
+            const url = URL.createObjectURL(pdfBlob);
+            mediaHtml = `<iframe src="${url}" style="width:100%;flex:1;min-height:70vh;border:1px solid var(--glass-border);border-radius:14px;background:#fff;"></iframe>`;
+          } else if (state.accessToken) {
+            const blob = await fetchDriveBlob(file.id);
+            const pdfBlob = new Blob([blob], { type: 'application/pdf' });
+            const url = URL.createObjectURL(pdfBlob);
+            mediaHtml = `<iframe src="${url}" style="width:100%;flex:1;min-height:70vh;border:1px solid var(--glass-border);border-radius:14px;background:#fff;"></iframe>`;
+          } else {
+            mediaHtml = `<iframe src="https://drive.google.com/file/d/${file.id}/preview" style="width:100%;flex:1;min-height:70vh;border:none;border-radius:14px;background:#1a1a1a;"></iframe>`;
+          }
+        } else if (['EPUB', 'TXT', 'MD'].includes(file.ext) && (offlineRec || state.accessToken)) {
+          const blob = offlineRec ? offlineRec.blob : await fetchDriveBlob(file.id);
+          const textContent = file.ext === 'EPUB' ? await extractEpubText(blob) : await blob.text();
+          const cleanText = textContent.replace(/\n{3,}/g, '\n\n').trim().slice(0, 60000);
+          mediaHtml = `
+            <div id="inAppBookReader" style="padding:18px;border-radius:14px;background:#0d0d0d;color:#f5f4ef;line-height:1.82;font-size:17px;flex:1;min-height:66vh;overflow-y:auto;border:1px solid var(--glass-border);">
+              <div style="white-space:pre-wrap;">${cleanText || 'No se pudo extraer texto legible de este archivo.'}</div>
+            </div>
+          `;
+        }
+      } catch (_) {}
+
+      const isOff = offlineIdsSet.has(file.id);
+      body.innerHTML = `
+        ${mediaHtml}
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:6px;">
+          <span class="tabular" style="font-size:12px;color:var(--text-secondary);">${file.ext} · ${file.size}</span>
+          <div style="display:flex;gap:8px;">
+            ${isOff
+              ? `<button class="btn-ghost" style="color:#ff6b6b;" onclick="removeFileOfflineFromModal('${file.id}')">Eliminar descarga</button>`
+              : `<button class="btn-ghost" onclick="saveFileOfflineFromModal('${file.id}')">Guardar Offline</button>`}
+          </div>
+        </div>
+      `;
+    };
+
+    window.seekVideoBy = function(deltaSec) {
+      const v = document.getElementById('customVideoEl');
+      if (v) v.currentTime = Math.max(0, v.currentTime + deltaSec);
+    };
+
+    window.rotateVideoStage = function() {
+      const wrap = document.getElementById('videoStageWrap');
+      if (wrap) wrap.classList.toggle('rotated');
+    };
+
+    window.toggleVideoLock = function() {
+      const shield = document.getElementById('videoLockShield');
+      if (shield) shield.classList.toggle('locked');
+    };
+
+    window.enterVideoFullscreen = function() {
+      const v = document.getElementById('customVideoEl');
+      if (!v) return;
+      if (v.requestFullscreen) v.requestFullscreen().catch(() => {});
+      else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+    };
+
+    window.saveFileOfflineFromModal = async function(fileId) {
+      const file = liveFiles.find(f => f.id === fileId);
+      if (!file || !state.accessToken) return;
+      showToast(`Descargando ${file.name}...`);
+      try {
+        const blob = await fetchDriveBlob(file.id);
+        await saveOfflineFile(file, blob);
+        showToast('Guardado en modo Offline');
+        openFilePreview(fileId);
+        renderMainContent();
+      } catch (_) { showToast('No se pudo guardar offline'); }
+    };
+
+    window.removeFileOfflineFromModal = function(fileId) {
+      const file = liveFiles.find(f => f.id === fileId);
+      askConfirmDeleteOffline(`¿Eliminar "${file ? file.name : 'este archivo'}" de tus descargas?`, async () => {
+        await deleteOfflineFile(fileId);
+        showToast('Descarga eliminada');
+        openFilePreview(fileId);
+        renderMainContent();
+      });
+    };
+
+    async function openOfflineManager() {
+      const all = await listAllOfflineFiles();
+      document.getElementById('previewTitle').textContent = `Descargas Offline (${all.length})`;
+      const body = document.getElementById('previewBody');
+      if (!all.length) {
+        body.innerHTML = `<p style="font-size:13px;color:var(--text-secondary);text-align:center;padding:20px;">No tienes archivos descargados.</p>`;
+      } else {
+        body.innerHTML = `<div class="clean-list">` +
+          all.map(item => `
+            <div class="clean-row" style="cursor:default;">
+              <div class="row-main">
+                <div class="row-title" style="font-size:13.5px;">${item.name}</div>
+                <div class="row-sub tabular">${item.ext} · ${item.size}</div>
+              </div>
+              <button class="btn-ghost" style="padding:5px 10px;font-size:11.5px;color:#ff6b6b;" onclick="deleteSingleFromManager('${item.id}', '${item.name.replace(/'/g, '')}')">Eliminar</button>
+            </div>
+          `).join('') + `</div>`;
+      }
+      document.getElementById('previewBackdrop').classList.add('open');
+      syncBodyOverlayState();
+      syncMobileDockState();
+    }
+
+    window.deleteSingleFromManager = function(id, name) {
+      askConfirmDeleteOffline(`¿Eliminar "${name}" de tus descargas offline?`, async () => {
+        await deleteOfflineFile(id);
+        showToast('Eliminado');
+        openOfflineManager();
+        renderMainContent();
+      });
+    };
+
+    let linkedFolderSearchQuery = '';
+    function renderLinkedFoldersList() {
+      const mod = state.module;
+      const selected = state.linkedFolders[mod] || [];
+      const q = linkedFolderSearchQuery.toLowerCase().trim();
+      const filtered = liveFolders.filter(f => !q || f.name.toLowerCase().includes(q));
+
+      document.getElementById('linkedFoldersChecklist').innerHTML = filtered.length
+        ? filtered.map(f => {
+            const checked = selected.includes(f.id);
+            const pathNames = getFolderPath(f.id).slice(0, -1).map(p => p.name).join(' / ');
+            return `
+              <label class="clean-row" style="padding:8px 6px;">
+                <div class="row-main">
+                  <div class="row-title" style="font-size:13.5px;">📁 ${f.name}</div>
+                  ${pathNames ? `<div class="row-sub" style="font-size:11px;">${pathNames}</div>` : ''}
+                </div>
+                <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleLinkedFolder('${mod}', '${f.id}', this.checked)" style="width:18px;height:18px;accent-color:var(--accent-dyn);" />
+              </label>
+            `;
+          }).join('')
+        : `<p style="font-size:12.5px;color:var(--text-muted);text-align:center;padding:16px;">Sin resultados.</p>`;
+    }
+
+    window.openLinkedFoldersDrawer = function() {
+      linkedFolderSearchQuery = '';
+      document.getElementById('linkedFolderSearchInput').value = '';
+      renderLinkedFoldersList();
+      document.getElementById('linkedFoldersBackdrop').classList.add('open');
+    };
+
+    window.toggleLinkedFolder = function(mod, folderId, isChecked) {
+      const arr = new Set(state.linkedFolders[mod] || []);
+      if (isChecked) arr.add(folderId);
+      else arr.delete(folderId);
+      state.linkedFolders[mod] = [...arr];
+      saveState();
+      renderSubnav();
+      renderMainContent();
+    };
+
+    function syncActiveNavButtons() {
+      document.querySelectorAll('[data-module]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.module === state.module);
+      });
+    }
+
+    function renderAll() {
+      syncActiveNavButtons();
+      renderBreadcrumbs();
+      renderSubnav();
+      renderMainContent();
+    }
+
+    function openFullPlayerSheet() {
+      const sheet = document.getElementById('fullPlayerSheet');
+      sheet.style.transform = '';
+      sheet.classList.add('open');
+      audioState.dockExpandedManually = false;
+      syncMobileDockState();
+      pushNavHistory('player');
+      syncBodyOverlayState();
+      renderLyricsIntoCard();
+    }
+
+    function closeFullPlayerSheet() {
+      const sheet = document.getElementById('fullPlayerSheet');
+      sheet.style.transform = '';
+      sheet.classList.remove('open');
+      document.getElementById('npLyricsCard').classList.remove('expanded');
+      audioState.dockExpandedManually = false;
+      syncMobileDockState();
+      syncBodyOverlayState();
+    }
+
+    function closePreviewModal() {
+      document.getElementById('previewBackdrop').classList.remove('open');
+      document.getElementById('previewBody').innerHTML = '';
+      syncBodyOverlayState();
+      syncMobileDockState();
+    }
+
+    window.addEventListener('popstate', () => {
+      if (document.getElementById('fullPlayerSheet').classList.contains('open')) {
+        closeFullPlayerSheet();
+        return;
+      }
+      if (document.getElementById('previewBackdrop').classList.contains('open')) {
+        closePreviewModal();
+        return;
+      }
+      if (state.module === 'drive' && state.subtab === 'explorer' && state.currentFolderId !== 'root') {
+        const curr = liveFolders.find(f => f.id === state.currentFolderId);
+        state.currentFolderId = (curr && curr.parentId) ? curr.parentId : 'root';
+        renderAll();
+      }
+    });
+
+    (function setupSheetAndBackGestures() {
+      const sheet = document.getElementById('fullPlayerSheet');
+      let startY = 0, currentDeltaY = 0, dragging = false;
+
+      sheet.addEventListener('touchstart', (e) => {
+        if (sheet.scrollTop > 5) return;
+        startY = e.touches[0].clientY;
+        currentDeltaY = 0;
+        dragging = true;
+        sheet.style.transition = 'none';
+      }, { passive: true });
+
+      sheet.addEventListener('touchmove', (e) => {
+        if (!dragging) return;
+        const dy = e.touches[0].clientY - startY;
+        if (dy > 0) {
+          currentDeltaY = dy;
+          sheet.style.transform = `translate3d(0, ${dy}px, 0)`;
+        }
+      }, { passive: true });
+
+      sheet.addEventListener('touchend', () => {
+        if (!dragging) return;
+        dragging = false;
+        sheet.style.transition = '';
+        if (currentDeltaY > 120) closeFullPlayerSheet();
+        else sheet.style.transform = '';
+      });
+
+      const art = document.getElementById('fpArt');
+      let artStartX = 0;
+      art.addEventListener('touchstart', (e) => { artStartX = e.touches[0].clientX; }, { passive: true });
+      art.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - artStartX;
+        if (Math.abs(dx) > 55) {
+          art.style.transform = `translate3d(${dx > 0 ? '26px' : '-26px'}, 0, 0) scale(0.95)`;
+          setTimeout(() => { art.style.transform = ''; }, 240);
+          if (dx < 0) playNextTrack();
+          else playPrevTrack();
+        }
+      }, { passive: true });
+
+      // Swipe right to expand dock; swipe left to collapse dock
+      const dockZone = document.getElementById('mobileBottomWrapper');
+      let dockSwipeX = 0;
+      dockZone.addEventListener('touchstart', (e) => {
+        dockSwipeX = e.touches[0].clientX;
+      }, { passive: true });
+      dockZone.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - dockSwipeX;
+        if (dx > 45 && audioState.currentIndex >= 0) {
+          audioState.dockExpandedManually = true;
+          syncMobileDockState();
+        } else if (dx < -45) {
+          audioState.dockExpandedManually = false;
+          syncMobileDockState();
+        }
+      }, { passive: true });
+
+      let edgeStartX = 0, edgeStartY = 0, trackingEdge = false;
+      document.addEventListener('touchstart', (e) => {
+        const t = e.touches[0];
+        if (t.clientX < 24) {
+          edgeStartX = t.clientX;
+          edgeStartY = t.clientY;
+          trackingEdge = true;
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (!trackingEdge) return;
+        const t = e.touches[0];
+        const dx = t.clientX - edgeStartX;
+        const dy = Math.abs(t.clientY - edgeStartY);
+        if (dx > 24 && dx > dy * 1.5) e.preventDefault();
+      }, { passive: false });
+
+      document.addEventListener('touchend', (e) => {
+        if (!trackingEdge) return;
+        trackingEdge = false;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - edgeStartX;
+        const dy = Math.abs(t.clientY - edgeStartY);
+        if (dx > 75 && dx > dy * 1.4) {
+          if (document.getElementById('fullPlayerSheet').classList.contains('open')) {
+            closeFullPlayerSheet();
+          } else if (document.getElementById('previewBackdrop').classList.contains('open')) {
+            closePreviewModal();
+          } else if (state.module === 'drive' && state.subtab === 'explorer' && state.currentFolderId !== 'root') {
+            const curr = liveFolders.find(f => f.id === state.currentFolderId);
+            state.currentFolderId = (curr && curr.parentId) ? curr.parentId : 'root';
+            renderAll();
+          }
+        }
+      }, { passive: true });
+    })();
+
+    document.querySelectorAll('[data-module]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const dock = document.getElementById('mobileDock');
+        const mod = btn.dataset.module;
+
+        if (dock.classList.contains('with-player') && btn.classList.contains('active')) {
+          audioState.dockExpandedManually = true;
+          syncMobileDockState();
+          return;
+        }
+
+        audioState.dockExpandedManually = false;
+        if (document.getElementById('fullPlayerSheet').classList.contains('open')) {
+          closeFullPlayerSheet();
+        }
+        if (document.getElementById('previewBackdrop').classList.contains('open')) {
+          closePreviewModal();
+        }
+        setModule(mod);
+        syncMobileDockState();
+      });
+    });
+
+    const searchInputEl = document.getElementById('globalSearchInput');
+    const clearSearchBtnEl = document.getElementById('clearSearchBtn');
+    searchInputEl.addEventListener('input', (e) => {
+      state.search = e.target.value;
+      clearSearchBtnEl.classList.toggle('visible', state.search.length > 0);
+      renderMainContent();
+    });
+    clearSearchBtnEl.addEventListener('click', () => {
+      state.search = '';
+      searchInputEl.value = '';
+      clearSearchBtnEl.classList.remove('visible');
+      renderMainContent();
+    });
+
+    document.getElementById('linkedFolderSearchInput').addEventListener('input', (e) => {
+      linkedFolderSearchQuery = e.target.value;
+      renderLinkedFoldersList();
+    });
+
+    document.getElementById('clearLinkedFoldersBtn').addEventListener('click', () => {
+      state.linkedFolders[state.module] = [];
+      saveState();
+      renderLinkedFoldersList();
+      renderSubnav();
+      renderMainContent();
+    });
+
+    document.getElementById('openSettingsBtn').addEventListener('click', () => { updateOfflineStats(); renderUpdateHistory(); document.getElementById('settingsBackdrop').classList.add('open'); });
+    document.getElementById('railSettingsTrigger').addEventListener('click', () => { updateOfflineStats(); renderUpdateHistory(); document.getElementById('settingsBackdrop').classList.add('open'); });
+    document.getElementById('closeSettingsBtn').addEventListener('click', () => document.getElementById('settingsBackdrop').classList.remove('open'));
+    document.getElementById('settingsBackdrop').addEventListener('click', () => document.getElementById('settingsBackdrop').classList.remove('open'));
+
+    document.getElementById('autoUpdateToggle').addEventListener('change', (e) => {
+      state.autoUpdate = !!e.target.checked;
+      saveState();
+      showToast(`Auto-actualización: ${state.autoUpdate ? 'Activada' : 'Desactivada'}`);
+    });
+
+    document.getElementById('checkUpdatesNowBtn').addEventListener('click', async () => {
+      showToast('Comprobando actualizaciones...');
+      if ('serviceWorker' in navigator) {
+        try {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) await reg.update();
+        } catch (_) {}
+      }
+      if (state.accessToken) await fetchLiveDriveData();
+      recordUpdateHistory(APP_VERSION, 'Comprobación manual ejecutada y estado sincronizado.');
+      showToast(`Drive Studio ${APP_VERSION} al día`);
+    });
+
+    document.getElementById('themeDarkBtn').addEventListener('click', () => { state.theme = 'dark'; saveState(); applyPreferences(); });
+    document.getElementById('themeLightBtn').addEventListener('click', () => { state.theme = 'light'; saveState(); applyPreferences(); });
+
+    document.getElementById('connectGoogleBtn').addEventListener('click', () => connectRealGoogleDrive(false));
+    document.getElementById('syncNowBtn').addEventListener('click', () => {
+      if (state.accessToken) fetchLiveDriveData();
+      else connectRealGoogleDrive(true);
+    });
+    document.getElementById('disconnectGoogleBtn').addEventListener('click', disconnectGoogleDrive);
+
+    document.getElementById('openOfflineManagerBtn').addEventListener('click', () => { document.getElementById('settingsBackdrop').classList.remove('open'); openOfflineManager(); });
+    document.getElementById('clearOfflineBtn').addEventListener('click', () => {
+      askConfirmDeleteOffline('¿Eliminar todos los archivos descargados en modo offline?', async () => {
+        await clearAllOfflineFiles();
+        showToast('Descargas eliminadas');
+        renderMainContent();
+      });
+    });
+
+    document.getElementById('closeFolderEditBtn').addEventListener('click', () => document.getElementById('folderEditBackdrop').classList.remove('open'));
+    document.getElementById('folderEditBackdrop').addEventListener('click', () => document.getElementById('folderEditBackdrop').classList.remove('open'));
+    document.getElementById('downloadFolderOfflineBtn').addEventListener('click', downloadFolderForOffline);
+    document.getElementById('removeFolderOfflineBtn').addEventListener('click', removeFolderOffline);
+    document.getElementById('folderCoverUpload').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file || !editingFolderId) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.folderCovers[editingFolderId] = reader.result;
+        saveState();
+        renderMainContent();
+        showToast('Portada actualizada');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('closeLinkedFoldersBtn').addEventListener('click', () => document.getElementById('linkedFoldersBackdrop').classList.remove('open'));
+    document.getElementById('linkedFoldersBackdrop').addEventListener('click', () => document.getElementById('linkedFoldersBackdrop').classList.remove('open'));
+
+    document.getElementById('closePreviewBtn').addEventListener('click', closePreviewModal);
+    document.getElementById('previewBackdrop').addEventListener('click', closePreviewModal);
+
+    document.getElementById('cancelDeleteOfflineBtn').addEventListener('click', () => {
+      document.getElementById('confirmDeleteBackdrop').classList.remove('open');
+      pendingDeleteCallback = null;
+    });
+    document.getElementById('confirmDeleteOfflineBtn').addEventListener('click', async () => {
+      document.getElementById('confirmDeleteBackdrop').classList.remove('open');
+      if (pendingDeleteCallback) await pendingDeleteCallback();
+      pendingDeleteCallback = null;
+    });
+
+    document.getElementById('dpPlayBtn').addEventListener('click', togglePlayPause);
+    document.getElementById('dpNextBtn').addEventListener('click', playNextTrack);
+    document.getElementById('dpPrevBtn').addEventListener('click', playPrevTrack);
+    document.getElementById('dpExpandBtn').addEventListener('click', openFullPlayerSheet);
+    document.getElementById('desktopNowPlayingInfo').addEventListener('click', openFullPlayerSheet);
+
+    document.getElementById('mobileAudioPill').addEventListener('click', openFullPlayerSheet);
+    document.getElementById('mpPlayBtn').addEventListener('click', (e) => { e.stopPropagation(); togglePlayPause(); });
+    document.getElementById('mpOfflineBtn').addEventListener('click', (e) => handleTrackOfflineToggle(e, null));
+
+    document.getElementById('closeFullPlayerBtn').addEventListener('click', closeFullPlayerSheet);
+    document.getElementById('fpPlayBtn').addEventListener('click', togglePlayPause);
+    document.getElementById('fpNextBtn').addEventListener('click', playNextTrack);
+    document.getElementById('fpPrevBtn').addEventListener('click', playPrevTrack);
+    document.getElementById('fpOfflineBtn').addEventListener('click', (e) => handleTrackOfflineToggle(e, null));
+    document.getElementById('fpShuffleBtn').addEventListener('click', () => {
+      audioState.shuffle = !audioState.shuffle;
+      syncShuffleVisual();
+      showToast(`Aleatorio: ${audioState.shuffle ? 'Activado' : 'Desactivado'}`);
+    });
+    document.getElementById('fpRepeatBtn').addEventListener('click', () => {
+      const order = ['all', 'one', 'off'];
+      audioState.repeat = order[(order.indexOf(audioState.repeat) + 1) % order.length];
+      showToast(`Repetir: ${audioState.repeat.toUpperCase()}`);
+    });
+    document.getElementById('fpSeekBar').addEventListener('input', (e) => {
+      if (!audioEl.duration) return;
+      audioEl.currentTime = (Number(e.target.value) / 100) * audioEl.duration;
+    });
+
+    document.getElementById('expandLyricsBtn').addEventListener('click', () => {
+      const card = document.getElementById('npLyricsCard');
+      card.classList.toggle('expanded');
+      document.getElementById('expandLyricsBtn').innerHTML = card.classList.contains('expanded')
+        ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>`
+        : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`;
+    });
+    document.getElementById('toggleEditLyricsBtn').addEventListener('click', () => {
+      const box = document.getElementById('lyricsEditorBox');
+      box.style.display = box.style.display === 'none' ? 'flex' : 'none';
+    });
+    document.getElementById('saveLyricsBtn').addEventListener('click', () => {
+      const track = audioState.queue[audioState.currentIndex];
+      if (!track) return;
+      state.customLyrics[track.id] = document.getElementById('customLyricsTextarea').value;
+      saveState();
+      document.getElementById('lyricsEditorBox').style.display = 'none';
+      showToast('Letra guardada');
+      renderLyricsIntoCard();
+    });
+
+    document.getElementById('openQueueSheetBtn').addEventListener('click', () => {
+      audioState.selectedQueueIndices.clear();
+      renderQueueSheet();
+      document.getElementById('queueSheetBackdrop').classList.add('open');
+    });
+    document.getElementById('closeQueueSheetBtn').addEventListener('click', () => document.getElementById('queueSheetBackdrop').classList.remove('open'));
+    document.getElementById('queueSheetBackdrop').addEventListener('click', () => document.getElementById('queueSheetBackdrop').classList.remove('open'));
+
+    let lastTap = 0;
+    document.addEventListener('touchend', (e) => {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea') return;
+      const now = Date.now();
+      if (now - lastTap < 280) e.preventDefault();
+      lastTap = now;
+    }, { passive: false });
+    document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+
+    (async function boot() {
+      await updateOfflineStats();
+      const backup = await getMetaRecord('appStateBackup');
+      if (backup && typeof backup === 'object') {
+        if (backup.linkedFolders) state.linkedFolders = Object.assign({ music: [], cinema: [], library: [] }, backup.linkedFolders);
+        if (backup.folderCovers) state.folderCovers = Object.assign({}, backup.folderCovers, state.folderCovers);
+        if (backup.movieCovers) state.movieCovers = Object.assign({}, backup.movieCovers, state.movieCovers);
+        if (backup.favorites) state.favorites = [...new Set([...(state.favorites || []), ...backup.favorites])];
+        if (!state.userProfile && backup.userProfile) state.userProfile = backup.userProfile;
+      }
+
+      const cached = await loadCachedIndex();
+      if (cached && Array.isArray(cached.allItems)) {
+        processDriveItems(cached.allItems, cached.realRootId || state.actualRootId);
+      }
+
+      applyPreferences();
+      renderAll();
+
+      if (state.accessToken && Date.now() < (state.tokenExpiresAt || 0)) {
+        state.isLiveDrive = true;
+        applyPreferences();
+        fetchLiveDriveData();
+      } else if (state.userProfile) {
+        const waitGis = setInterval(() => {
+          if (window.google && google.accounts && google.accounts.oauth2) {
+            clearInterval(waitGis);
+            connectRealGoogleDrive(true);
+          }
+        }, 400);
+        setTimeout(() => clearInterval(waitGis), 8000);
+      }
+    })();
+  </script>
+</body>
+</html>
